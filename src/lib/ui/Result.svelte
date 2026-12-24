@@ -29,7 +29,7 @@
   </span>
 {/snippet}
 
-<div class="pb-32 lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:pb-0">
+<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:pb-0">
   <section class="lg:col-start-2 lg:row-start-1">
     <button type="button" class="btn-quiet -ml-3" onclick={onedit}><Icon name="back" />Ändern</button>
     {#if !result.stops.length}
@@ -88,7 +88,7 @@
                 <p class="text-right"><span class="block font-semibold">{num(stop.chargeSeconds / 60)} min</span><span class="block text-sm">{euro(stop.cost)}</span></p>
               </div>
               <p class="mt-2 text-[13px] text-muted dark:text-muted-night">
-                <span class="font-semibold {stop.own ? 'text-accent-strong dark:text-accent' : 'text-neutral-900 underline decoration-warn decoration-2 dark:text-neutral-100'}">{stop.own ? 'Eigene Säule' : 'Roaming'}</span>
+                <span class="font-semibold {stop.own ? 'text-accent-strong dark:text-accent' : 'text-neutral-900 underline decoration-warn decoration-2 underline-offset-4 dark:text-neutral-100'}">{stop.own ? 'Eigene Säule' : 'Roaming'}</span>
                 · {num(stop.kw)} kW · {stop.points} CCS · {num(stop.kwh, 1)} kWh
               </p>
             </article>
@@ -113,7 +113,7 @@
   </div>
 </div>
 
-<p class="px-1 pb-28 text-[13px] text-muted lg:pb-0 dark:text-muted-night">
+<p class="mt-4 px-1 text-[13px] text-muted dark:text-muted-night">
   Geschätzt: {num(result.consumption, 1)} kWh/100 km bei {num(result.temp)} °C ({result.tempSource}). Kosten nur für die
   Ladestopps. Ob eine Roaming-Säule mit deinem Vertrag funktioniert und was sie kostet, zeigt nur die App des Anbieters.
   Belegung und Störungen sind nicht bekannt. Google Maps kann leicht abweichend routen.

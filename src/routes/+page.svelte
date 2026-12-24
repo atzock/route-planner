@@ -99,7 +99,7 @@
 
     {#each vias as via, i (via.id)}
       <div class="mt-2 flex items-center gap-2">
-        <span class="ml-1 size-3 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600"></span>
+        <span class="ml-1 size-3 shrink-0 rounded-full bg-muted/50"></span>
         <PlaceInput name="via" label="Zwischenziel {i + 1}" placeholder="Zwischenziel {i + 1}" bind:value={via.text} bind:pos={via.pos} />
         <button type="button" class="icon-btn" aria-label="Zwischenziel entfernen" onclick={() => vias.splice(i, 1)}><Icon name="close" class="size-4" /></button>
       </div>
@@ -195,7 +195,7 @@
   {/if}
 </div>
 
-<footer class="px-4 pt-2 pb-24 text-center text-[11px] leading-relaxed text-muted lg:pb-0 dark:text-muted-night {showResult ? '' : '!pb-24'}">
+<footer class="px-4 pt-2 pb-28 text-center text-[11px] leading-relaxed text-muted lg:pb-0 dark:text-muted-night">
   Ladesäulen: Bundesnetzagentur.de (CC BY 4.0) · Routing: © openrouteservice.org by HeiGIT, Kartendaten ©
   OpenStreetMap-Mitwirkende · Wetter: Open-Meteo.com (CC BY 4.0)
 </footer>
