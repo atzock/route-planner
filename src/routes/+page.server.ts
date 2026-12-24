@@ -3,10 +3,10 @@ import { UserError } from '#lib/server/geocode.ts';
 import { getSettings, tariffs } from '#lib/server/settings.ts';
 import { planTrip, type TripInput } from '#lib/server/trip.ts';
 
-export const load = ({ locals }) => ({
-  tariffs: tariffs(),
-  tariffId: getSettings(locals.user!.id).tariffId
-});
+export const load = ({ locals }) => {
+  const settings = getSettings(locals.user!.id);
+  return { tariffs: tariffs(), tariffId: settings.tariffId, reserve: settings.reserveSoc };
+};
 
 const clamp = (value: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
   const n = value === null || value === '' ? NaN : Number(value);
@@ -20,7 +20,7 @@ export const actions = {
     const settings = getSettings(locals.user!.id);
     const all = tariffs();
     const tariff = all.find((t) => t.id === Number(data.get('tariff'))) ?? all.find((t) => t.id === settings.tariffId) ?? all[0];
-    const reserve = clamp(data.get('reserve'), 0, 80, 15);
+    const reserve = clamp(data.get('reserve'), 0, 80, settings.reserveSoc);
     // Zwischenziele und ihre Koordinaten gemeinsam filtern, damit sie zusammenpassen.
     const viaPos = data.getAll('via_pos').map(text);
     const vias = data.getAll('via').map((v, i) => ({ text: text(v), pos: viaPos[i] ?? '' })).filter((v) => v.text).slice(0, 5);

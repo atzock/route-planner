@@ -11,13 +11,16 @@
     "user": "node scripts/user.ts"
   },
   "dependencies": {
-    "@node-rs/argon2": "^2.2.2"
+    "@fontsource-variable/inter": "^5.3.2",
+    "@node-rs/argon2": "^2.2.2",
+    "leaflet": "^1.9.4"
   },
   "devDependencies": {
     "@sveltejs/adapter-node": "^6.0.8",
     "@sveltejs/kit": "^3.7.0",
     "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tailwindcss/vite": "^4.3.5",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "svelte": "^5.63.0",
     "svelte-check": "^4.8.2",

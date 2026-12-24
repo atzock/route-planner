@@ -96,7 +96,7 @@
     id="{id}-list"
     role="listbox"
     aria-label="Vorschläge"
-    class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl bg-white py-1 shadow-xl ring-1 ring-black/10 dark:bg-neutral-800 dark:ring-white/10 {open && items.length ? '' : 'hidden'}"
+    class="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-2xl border border-line bg-surface py-1 dark:border-line-night dark:bg-surface-night {open && items.length ? '' : 'hidden'}"
   >
     {#each items as item, i}
       <!-- mousedown verhindern, sonst verliert das Feld den Fokus vor dem Klick. -->
@@ -104,13 +104,13 @@
         id="{id}-{i}"
         role="option"
         aria-selected={i === active}
-        class="cursor-pointer px-3.5 py-2.5 active:bg-neutral-100 dark:active:bg-neutral-700 {i === active ? 'bg-neutral-100 dark:bg-neutral-700' : ''}"
+        class="cursor-pointer px-3.5 py-2.5 active:bg-field dark:active:bg-field-night {i === active ? 'bg-field dark:bg-field-night' : ''}"
         onmousedown={(e) => e.preventDefault()}
         onclick={() => choose(item)}
         onkeydown={key}
       >
         <span class="block truncate text-[15px] font-medium">{item.title}</span>
-        <span class="block truncate text-[13px] text-neutral-500">{item.detail}</span>
+        <span class="block truncate text-[13px] text-muted dark:text-muted-night">{item.detail}</span>
       </li>
     {/each}
   </ul>

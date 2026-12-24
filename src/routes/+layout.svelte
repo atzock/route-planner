@@ -4,20 +4,22 @@
   import Icon from '#lib/ui/Icon.svelte';
   let { children, data } = $props();
   const inSettings = $derived(page.url.pathname === '/einstellungen');
-  // Handy: eine Spalte, Tablet: breiter, PC: zwei Spalten.
-  const width = $derived(inSettings ? 'max-w-lg md:max-w-3xl lg:max-w-5xl' : 'max-w-lg md:max-w-2xl lg:max-w-6xl');
+  // Am PC wird die Monitorbreite genutzt, am Handy bleibt es eine Spalte.
+  const width = $derived(
+    inSettings ? 'max-w-lg md:max-w-2xl lg:max-w-6xl xl:max-w-[100rem]' : 'max-w-lg md:max-w-2xl lg:max-w-[120rem]'
+  );
 </script>
 
 {#if data.user}
-  <header class="sticky top-0 z-10 bg-neutral-100/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 dark:bg-black/70">
+  <header class="sticky top-0 z-10 bg-page pt-[env(safe-area-inset-top)] dark:bg-night">
     <div class="mx-auto flex h-14 items-center justify-between px-3 md:px-4 {width}">
       {#if inSettings}
         <a href="/" class="btn-quiet"><Icon name="back" />Planen</a>
         <span class="font-semibold">Einstellungen</span>
         <span class="w-20"></span>
       {:else}
-        <a href="/" class="flex items-center gap-2 pl-2 text-lg font-semibold tracking-tight">
-          <span class="grid size-8 place-items-center rounded-[10px] bg-emerald-600 text-white"><Icon name="bolt" class="size-4.5" /></span>
+        <a href="/" class="flex min-h-12 items-center gap-2 pl-2 text-lg font-semibold tracking-tight">
+          <span class="grid size-8 place-items-center rounded-xl bg-accent text-white"><Icon name="bolt" class="size-4.5" /></span>
           Ladeplaner
         </a>
         <nav class="flex items-center">
@@ -31,4 +33,8 @@
 
 <main class="mx-auto space-y-4 px-4 pt-2 pb-[calc(3rem+env(safe-area-inset-bottom))] md:px-6 {width}">
   {@render children()}
+  <nav class="flex justify-center gap-2 text-[13px] text-muted dark:text-muted-night {page.url.pathname === '/' ? 'pb-28 lg:pb-0' : ''}" aria-label="Rechtliches">
+    <a class="flex min-h-12 items-center px-3 underline underline-offset-4" href="/impressum">Impressum</a>
+    <a class="flex min-h-12 items-center px-3 underline underline-offset-4" href="/datenschutz">Datenschutz</a>
+  </nav>
 </main>

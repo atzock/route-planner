@@ -1,30 +1,62 @@
 @import 'tailwindcss';
+@import '@fontsource-variable/inter';
 
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --color-accent: #0f9d8a;
+  --color-accent-strong: #0b7f70;
+  --color-warn: #e8a317;
+  --color-danger: #d64545;
+  --color-page: #f7f8fa;
+  --color-night: #101418;
+  --color-surface: #ffffff;
+  --color-surface-night: #181e24;
+  --color-line: #e4e7ec;
+  --color-line-night: #2a323b;
+  --color-field: #eef0f4;
+  --color-field-night: #222a32;
+  --color-muted: #667085;
+  --color-muted-night: #98a2b3;
 }
 
 @layer base {
   html { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
-  body { @apply bg-neutral-100 text-neutral-900 antialiased dark:bg-black dark:text-neutral-100; }
+  body { @apply bg-page text-neutral-900 tabular-nums antialiased dark:bg-night dark:text-neutral-100; }
   button, summary, select, a { touch-action: manipulation; cursor: pointer; }
 }
 
+/* Ecken 16 px (rounded-2xl), Touch-Flächen mindestens 48 px, keine Schatten und Verläufe. */
 @layer components {
-  .card { @apply rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_rgb(0_0_0/0.04)] dark:bg-neutral-900 dark:shadow-none; }
-  .group-title { @apply px-4 pb-2 text-[13px] font-medium text-neutral-500; }
-  .label { @apply mb-1.5 block text-[13px] font-medium text-neutral-500; }
+  .card { @apply rounded-2xl border border-line bg-surface p-4 dark:border-line-night dark:bg-surface-night; }
+  .group-title { @apply px-1 pb-2 text-[13px] font-medium text-muted dark:text-muted-night; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-muted dark:text-muted-night; }
   /* 16px Schrift, sonst zoomt iOS beim Antippen in das Feld. */
-  .input { @apply block w-full min-w-0 appearance-none rounded-xl border-0 bg-neutral-100 px-3.5 py-3 text-base outline-none placeholder:text-neutral-400 focus:ring-2 focus:ring-emerald-500 dark:bg-neutral-800; }
+  .input { @apply block min-h-12 w-full min-w-0 appearance-none rounded-2xl border-0 bg-field px-4 py-3 text-base outline-none placeholder:text-muted focus:ring-2 focus:ring-accent dark:bg-field-night dark:placeholder:text-muted-night; }
   .select { @apply pr-10; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 1.1rem; }
-  .btn { @apply flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3.5 text-center text-[17px] font-semibold text-white transition duration-100 active:scale-[0.98] active:bg-emerald-700 disabled:opacity-60; }
-  .btn-quiet { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-emerald-700 transition duration-100 active:scale-95 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950; }
-  .icon-btn { @apply grid size-10 shrink-0 place-items-center rounded-full text-neutral-500 transition duration-100 active:scale-90 active:bg-neutral-200 dark:active:bg-neutral-800; }
-  .error { @apply rounded-2xl bg-red-50 p-4 text-[15px] text-red-800 dark:bg-red-950/60 dark:text-red-200; }
-  .success { @apply rounded-2xl bg-emerald-50 p-4 text-[15px] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200; }
-  .slider { @apply h-9 w-full accent-emerald-600; }
+  /* Weiß auf dem Akzent braucht große, fette Schrift, um lesbar zu bleiben. */
+  .btn { @apply flex min-h-14 w-full items-center justify-center gap-2 rounded-2xl bg-accent px-4 text-center text-[19px] font-bold text-white transition duration-100 active:scale-[0.98] active:bg-accent-strong disabled:opacity-60; }
+  .btn-quiet { @apply inline-flex min-h-12 items-center gap-1.5 rounded-2xl px-3 text-[15px] font-semibold text-accent-strong transition duration-100 active:scale-95 active:bg-accent/10 dark:text-accent; }
+  .icon-btn { @apply grid size-12 shrink-0 place-items-center rounded-2xl text-muted transition duration-100 active:scale-90 active:bg-field dark:text-muted-night dark:active:bg-field-night; }
+  .chip { @apply flex min-h-12 items-center justify-center rounded-2xl border border-line px-4 text-[15px] font-medium transition duration-100 active:scale-95 dark:border-line-night; }
+  .chip-on { @apply border-accent bg-accent/12 text-accent-strong dark:text-accent; }
+  .error { @apply rounded-2xl border border-danger/50 bg-danger/10 p-4 text-[15px]; }
+  .success { @apply rounded-2xl border border-accent/50 bg-accent/10 p-4 text-[15px]; }
+  .slider { @apply h-12 w-full accent-accent; }
+  .action-bar { @apply fixed inset-x-0 bottom-0 z-10 border-t border-line bg-page px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] dark:border-line-night dark:bg-night; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; scroll-behavior: auto !important; }
+  * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+
+/* Zwei Klassen, damit Leaflets ".leaflet-marker-icon { display: block }" die Zentrierung nicht überschreibt. */
+.leaflet-marker-icon.map-pin {
+  @apply flex items-center justify-center rounded-full border-2 border-white bg-accent text-sm leading-none font-bold text-white;
+}
+
+@layer components {
+  .legal { @apply space-y-2 p-5 text-[15px] leading-relaxed; }
+  .legal h1 { @apply text-2xl font-bold; }
+  .legal h2 { @apply pt-3 text-base font-semibold; }
+  .legal ul { @apply list-disc pl-5; }
 }

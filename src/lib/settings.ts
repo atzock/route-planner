@@ -1,19 +1,20 @@
 /** Fahrzeug- und Planungswerte. estimated = Schätzwert ohne Herstellerangabe. */
 export const FIELDS = [
-  { key: 'capacityKwh', label: 'Nutzbare Batterie (kWh)', value: 58, min: 10, max: 150, estimated: false },
-  { key: 'massKg', label: 'Gewicht mit Insassen (kg)', value: 1850, min: 800, max: 3500, estimated: true },
-  { key: 'cdA', label: 'Luftwiderstand cW × Stirnfläche (m²)', value: 0.62, min: 0.3, max: 1.5, estimated: true },
-  { key: 'crr', label: 'Rollwiderstandsbeiwert', value: 0.009, min: 0.005, max: 0.02, estimated: true },
-  { key: 'driveEff', label: 'Wirkungsgrad Antrieb (0–1)', value: 0.88, min: 0.6, max: 1, estimated: true },
-  { key: 'recupEff', label: 'Wirkungsgrad Rekuperation (0–1)', value: 0.65, min: 0, max: 0.9, estimated: true },
-  { key: 'auxKw', label: 'Nebenverbraucher ohne Heizung (kW)', value: 0.4, min: 0, max: 5, estimated: true },
-  { key: 'factor', label: 'Verbrauchskorrektur (1 = Modell)', value: 1, min: 0.6, max: 1.8, estimated: true },
-  { key: 'maxSpeedKmh', label: 'Maximales Reisetempo (km/h)', value: 130, min: 60, max: 160, estimated: false },
-  { key: 'chargeEff', label: 'Ladewirkungsgrad (0–1)', value: 0.92, min: 0.7, max: 1, estimated: true },
-  { key: 'minStationKw', label: 'Mindestleistung Ladesäule (kW)', value: 100, min: 50, max: 350, estimated: false },
-  { key: 'corridorKm', label: 'Max. Abstand zur Route (km, Luftlinie)', value: 3, min: 0.5, max: 10, estimated: false },
-  { key: 'stopMinutes', label: 'Zeitverlust je Stopp (min)', value: 5, min: 0, max: 30, estimated: true },
-  { key: 'roamingPenaltyMin', label: 'Bevorzugung eigener Säulen (min je Roaming-Stopp)', value: 10, min: 0, max: 60, estimated: false }
+  { key: 'reserveSoc', label: 'Standard-Reserve', unit: '%', value: 15, min: 0, max: 50, estimated: false, hint: 'Vorauswahl auf der Planungsseite' },
+  { key: 'capacityKwh', label: 'Nutzbare Batterie', unit: 'kWh', value: 58, min: 10, max: 150, estimated: false, hint: '' },
+  { key: 'massKg', label: 'Gewicht mit Insassen', unit: 'kg', value: 1850, min: 800, max: 3500, estimated: true, hint: '' },
+  { key: 'cdA', label: 'Luftwiderstand', unit: 'm²', value: 0.62, min: 0.3, max: 1.5, estimated: true, hint: 'cW-Wert × Stirnfläche' },
+  { key: 'crr', label: 'Rollwiderstandsbeiwert', unit: '', value: 0.009, min: 0.005, max: 0.02, estimated: true, hint: '' },
+  { key: 'driveEff', label: 'Wirkungsgrad Antrieb', unit: '0–1', value: 0.88, min: 0.6, max: 1, estimated: true, hint: '' },
+  { key: 'recupEff', label: 'Wirkungsgrad Rekuperation', unit: '0–1', value: 0.65, min: 0, max: 0.9, estimated: true, hint: '' },
+  { key: 'auxKw', label: 'Nebenverbraucher', unit: 'kW', value: 0.4, min: 0, max: 5, estimated: true, hint: 'ohne Heizung' },
+  { key: 'factor', label: 'Verbrauchskorrektur', unit: '×', value: 1, min: 0.6, max: 1.8, estimated: true, hint: '1,1 = 10 % mehr Verbrauch als berechnet' },
+  { key: 'maxSpeedKmh', label: 'Maximales Reisetempo', unit: 'km/h', value: 130, min: 60, max: 160, estimated: false, hint: '' },
+  { key: 'chargeEff', label: 'Ladewirkungsgrad', unit: '0–1', value: 0.92, min: 0.7, max: 1, estimated: true, hint: '' },
+  { key: 'minStationKw', label: 'Mindestleistung', unit: 'kW', value: 100, min: 50, max: 350, estimated: false, hint: '' },
+  { key: 'corridorKm', label: 'Abstand zur Route', unit: 'km', value: 3, min: 0.5, max: 10, estimated: false, hint: 'höchstens, Luftlinie' },
+  { key: 'stopMinutes', label: 'Zeitverlust je Stopp', unit: 'min', value: 5, min: 0, max: 30, estimated: true, hint: 'Abfahren, Anstecken, Bezahlen' },
+  { key: 'roamingPenaltyMin', label: 'Eigene Säulen bevorzugen', unit: 'min', value: 10, min: 0, max: 60, estimated: false, hint: 'Zeitaufschlag je Roaming-Stopp' }
 ] as const;
 
 export type NumberKey = (typeof FIELDS)[number]['key'];
