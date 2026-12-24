@@ -29,6 +29,14 @@
   const showResult = $derived(busy || (!!result && !editing));
   const startLabel = $derived(here && form?.input?.start === here ? 'Aktueller Standort' : (result?.places[0] ?? ''));
   let mobileLinks = $state(initial?.mobile ?? true);
+  const RESERVES = [10, 15, 20, 25];
+  let custom = $state(!RESERVES.includes(initial?.reserve ?? 15));
+  let tariffId = $state(untrack(() => initial?.tariffId ?? data.tariffId));
+
+  function setReserve(value: number) {
+    reserve = value;
+    target = Math.max(target, value);
+  }
 
   // Am PC gilt das größere Limit von Google Maps, am Handy und Tablet das kleine.
   onMount(() => {
@@ -58,7 +66,7 @@
 
 <form
   method="POST"
-  class="space-y-4 {showResult ? 'hidden' : ''}"
+  class="mx-auto max-w-2xl space-y-4 pb-28 {showResult ? 'hidden' : ''}"
   use:enhance={() => {
     busy = true;
     editing = false;
@@ -106,62 +114,78 @@
 
   {#if locateMessage}<p class="error" role="alert">{locateMessage}</p>{/if}
 
-  <section class="card space-y-3">
+  <section class="card">
     <label class="block">
       <span class="flex items-baseline justify-between">
-        <span class="font-medium">Akku beim Start</span>
-        <span class="text-2xl font-semibold tracking-tight tabular-nums">{soc} %</span>
+        <span class="font-medium">Akku jetzt</span>
+        <span class="text-3xl font-bold">{soc} %</span>
       </span>
       <input class="slider" type="range" name="soc" min="0" max="100" bind:value={soc} />
     </label>
-    <label class="block">
-      <span class="flex items-baseline justify-between">
-        <span class="font-medium">Mindestreserve</span>
-        <span class="text-2xl font-semibold tracking-tight tabular-nums">{reserve} %</span>
-      </span>
-      <input class="slider" type="range" name="reserve" min="0" max="50" bind:value={reserve} oninput={() => (target = Math.max(target, reserve))} />
-    </label>
-    <label class="block">
-      <span class="flex items-baseline justify-between">
-        <span class="font-medium">Akku am Ziel, mindestens</span>
-        <span class="text-2xl font-semibold tracking-tight tabular-nums">{target} %</span>
-      </span>
-      <input class="slider" type="range" name="target" min="0" max="90" bind:value={target} oninput={() => (target = Math.max(target, reserve))} />
-    </label>
   </section>
 
+  {#if form?.error && !busy}<p bind:this={output} class="error" role="alert">{form.error}</p>{/if}
+
+  <fieldset>
+    <legend class="group-title">Ladevertrag</legend>
+    <div class="flex flex-wrap gap-2">
+      {#each data.tariffs as t}
+        <label class="chip cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-accent {tariffId === t.id ? 'chip-on' : ''}">
+          <input class="sr-only" type="radio" name="tariff" value={t.id} bind:group={tariffId} />{t.name}
+        </label>
+      {/each}
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend class="group-title">Reserve</legend>
+    <input type="hidden" name="reserve" value={reserve} />
+    <div class="grid grid-cols-5 gap-2">
+      {#each RESERVES as value}
+        {@const on = !custom && reserve === value}
+        <button type="button" class="chip !px-1 {on ? 'chip-on' : ''}" aria-pressed={on} onclick={() => { custom = false; setReserve(value); }}>{value} %</button>
+      {/each}
+      <button type="button" class="chip !px-1 {custom ? 'chip-on' : ''}" aria-pressed={custom} onclick={() => (custom = true)}>Andere</button>
+    </div>
+    {#if custom}
+      <label class="mt-2 flex items-center gap-3">
+        <input class="slider" type="range" min="0" max="50" aria-label="Reserve in Prozent" bind:value={() => reserve, setReserve} />
+        <span class="w-14 shrink-0 text-right text-lg font-bold">{reserve} %</span>
+      </label>
+    {/if}
+  </fieldset>
+
   <details class="card group !py-0">
-    <summary class="flex list-none items-center justify-between py-4 font-medium [&::-webkit-details-marker]:hidden">
+    <summary class="flex min-h-14 list-none items-center justify-between font-medium [&::-webkit-details-marker]:hidden">
       Optionen
-      <Icon name="chevron" class="size-4 text-neutral-400 transition-transform group-open:rotate-90" />
+      <Icon name="chevron" class="size-4 text-muted transition-transform group-open:rotate-90 dark:text-muted-night" />
     </summary>
-    <div class="space-y-4 pb-5">
+    <div class="space-y-4 pb-4">
       <label class="block">
-        <span class="label">Ladetarif</span>
-        <select class="input select" name="tariff" value={form?.input?.tariffId ?? data.tariffId}>
-          {#each data.tariffs as t}<option value={t.id}>{t.name}</option>{/each}
-        </select>
+        <span class="flex items-baseline justify-between">
+          <span class="font-medium">Akku am Ziel, mindestens</span>
+          <span class="text-xl font-bold">{target} %</span>
+        </span>
+        <input class="slider" type="range" name="target" min="0" max="90" bind:value={target} oninput={() => (target = Math.max(target, reserve))} />
       </label>
       <label class="block">
         <span class="label">Außentemperatur in °C</span>
         <input class="input" name="temp" type="number" min="-30" max="45" step="1" placeholder="Automatisch aus Vorhersage" value={form?.input?.temp ?? ''} />
       </label>
-      <label class="flex items-center justify-between gap-4">
+      <label class="flex min-h-12 items-center justify-between gap-4">
         <span>
           <span class="block">Für den Handy-Browser</span>
           <span class="block text-[13px] text-muted dark:text-muted-night">Maps-Links mit höchstens 3 Zwischenstopps, sonst 9</span>
         </span>
-        <input class="size-5 shrink-0 accent-accent" type="checkbox" name="mobile" bind:checked={mobileLinks} />
+        <input class="size-6 shrink-0 accent-accent" type="checkbox" name="mobile" bind:checked={mobileLinks} />
       </label>
     </div>
   </details>
 
-  <button class="btn" disabled={busy}>
-    {#if busy}<span class="size-4 animate-spin rounded-full border-2 border-white/40 border-t-white"></span>Plane…{:else}Route planen{/if}
-  </button>
+  <div class="action-bar">
+    <button class="btn mx-auto max-w-2xl" disabled={busy}>Route planen</button>
+  </div>
 </form>
-
-{#if form?.error && !busy}<p bind:this={output} class="error" role="alert">{form.error}</p>{/if}
 
 <div aria-live="polite">
   {#if busy}
@@ -171,7 +195,7 @@
   {/if}
 </div>
 
-<footer class="px-4 pt-2 text-center text-[11px] leading-relaxed text-neutral-400 dark:text-neutral-600">
+<footer class="px-4 pt-2 pb-24 text-center text-[11px] leading-relaxed text-muted lg:pb-0 dark:text-muted-night {showResult ? '' : '!pb-24'}">
   Ladesäulen: Bundesnetzagentur.de (CC BY 4.0) · Routing: © openrouteservice.org by HeiGIT, Kartendaten ©
   OpenStreetMap-Mitwirkende · Wetter: Open-Meteo.com (CC BY 4.0)
 </footer>
