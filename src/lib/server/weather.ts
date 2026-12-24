@@ -1,12 +1,13 @@
 /** Temperaturen entlang der Route von Open-Meteo (CC BY 4.0, nur nicht-kommerziell). */
 export async function temperatures(
-  samples: { lat: number; lon: number; afterS: number }[]
+  samples: { lat: number; lon: number; afterS: number }[],
+  startS: number
 ): Promise<number[] | null> {
   const q = new URLSearchParams({
     latitude: samples.map((s) => s.lat.toFixed(3)).join(','),
     longitude: samples.map((s) => s.lon.toFixed(3)).join(','),
     hourly: 'temperature_2m',
-    forecast_days: '3',
+    forecast_days: '16',
     timeformat: 'unixtime'
   });
   try {
@@ -14,9 +15,8 @@ export async function temperatures(
     if (!res.ok) return null;
     const body = await res.json();
     const places = Array.isArray(body) ? body : [body];
-    const now = Date.now() / 1000;
     const values = places.map((place, i) => {
-      const t = now + samples[i].afterS;
+      const t = startS + samples[i].afterS;
       const index = place.hourly.time.findIndex((h: number) => h + 3600 > t);
       return place.hourly.temperature_2m[index];
     });

@@ -33,8 +33,13 @@
 
   <h2>Routenplanung</h2>
   <p>
-    Start, Ziel und Zwischenziele werden zur Berechnung verwendet und nicht als Verlauf gespeichert. Den
-    Standort fragt dein Browser nur ab, wenn du den Standortknopf antippst. Unser Server gibt dabei weiter:
+    Start, Ziel und Zwischenziele werden zur Berechnung verwendet. Gespeichert werden auf dem Server die
+    Orte, die du in den Einstellungen anlegst, und deine Fahrten: Wenn du eine Route in Google Maps öffnest oder
+    zu den Fahrten hinzufügst, halten wir Start und Ziel, die Orte der Ladestopps, Zeitpunkt, geplante und von dir
+    eingetragene Akkustände und Ladezeiten fest, um die Planung genauer zu machen (Art. 6 Abs. 1 lit. b DSGVO).
+    Du kannst jede Fahrt selbst löschen. Ziel und Zwischenziele der letzten Planung merkt sich außerdem dein
+    Browser lokal, damit du unterwegs neu planen kannst. Den Standort fragt dein
+    Browser nur ab, wenn du den Standortknopf oder „Ab hier neu planen“ antippst. Unser Server gibt dabei weiter:
   </p>
   <ul>
     <li>eingetippten Text ab 3 Zeichen an Photon (komoot, Deutschland) für Vorschläge,</li>

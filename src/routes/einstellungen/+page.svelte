@@ -3,18 +3,21 @@
   import type { SubmitFunction } from '$app/forms';
   import { FIELDS, type NumberKey } from '#lib/settings.ts';
   import Icon from '#lib/ui/Icon.svelte';
+  import PlaceInput from '#lib/ui/PlaceInput.svelte';
 
   let { data, form } = $props();
   const empty = { id: 0, name: '', own_match: '', price_own: 0.5, price_roaming: 0.7, monthly_fee: 0 };
   const rows = $derived([...data.tariffs, empty]);
   const pick = (...keys: NumberKey[]) => keys.map((key) => FIELDS.find((f) => f.key === key)!);
-  const vehicle = pick('capacityKwh', 'maxSpeedKmh', 'factor');
+  const vehicle = pick('capacityKwh', 'maxSpeedKmh', 'factor', 'chargeTimeFactor');
   const stops = pick('minStationKw', 'corridorKm', 'stopMinutes');
   const expert = pick('massKg', 'cdA', 'crr', 'driveEff', 'recupEff', 'auxKw', 'chargeEff');
   const cent = (euro: number) => `${Math.round(euro * 100)} ct`;
 
   let expertOpen = $state(false);
   let saving = $state(false);
+  let placeText = $state('');
+  let placePos = $state('');
 
   // Beim Speichern die Seite nicht neu laden, damit die Scroll-Position bleibt.
   const save: SubmitFunction = ({ action }) => {
@@ -24,6 +27,15 @@
       saving = false;
       // Nach dem Zurücksetzen alle Felder frisch aus den gespeicherten Werten aufbauen.
       if (action.search === '?/reset') location.reload();
+    };
+  };
+  const savePlace: SubmitFunction = () => {
+    return async ({ result, update }) => {
+      await update();
+      if (result.type === 'success') {
+        placeText = '';
+        placePos = '';
+      }
     };
   };
   const saveTariff: SubmitFunction = ({ formData }) => {
@@ -74,6 +86,9 @@
         </div>
       </div>
       {@render card('Fahrzeug', vehicle)}
+      <p class="px-1 text-[13px] text-muted dark:text-muted-night">
+        Beide Korrekturen berechnet die App aus deinen Einträgen unter <a class="underline" href="/fahrten">Fahrten</a> und überschreibt sie dann.
+      </p>
       <p class="px-1 text-[13px] text-muted dark:text-muted-night">
         ID.3 Neo laut Hersteller: 58 kWh nutzbar, WLTP 13,9 kWh/100 km, max. 105 kW, 10–80 % in ca. 26 min.
       </p>
@@ -128,6 +143,24 @@
   </form>
 
   <div>
+    <h2 class="group-title">Gespeicherte Orte</h2>
+    <div class="card mb-4 space-y-3">
+      {#each data.places as place (place.id)}
+        <form method="POST" action="?/place" class="flex items-center gap-2" use:enhance>
+          <span class="min-w-0 grow">
+            <span class="block font-medium">{place.name}</span>
+            <span class="block truncate text-[13px] text-muted dark:text-muted-night">{place.label}</span>
+          </span>
+          <button class="icon-btn" name="delete" value={place.id} aria-label="{place.name} löschen"><Icon name="close" class="size-4" /></button>
+        </form>
+      {/each}
+      <form method="POST" action="?/place" class="space-y-2" use:enhance={savePlace}>
+        <input class="input" name="name" placeholder="Name, z. B. Zuhause" aria-label="Name des Orts" maxlength="30" required />
+        <div class="flex"><PlaceInput name="place" label="Adresse des Orts" placeholder="Adresse" bind:value={placeText} bind:pos={placePos} required /></div>
+        <button class="chip w-full">Ort speichern</button>
+      </form>
+    </div>
+
     <h2 class="group-title">Tarife</h2>
     <div class="card divide-y divide-line !py-1 dark:divide-line-night">
       {#each rows as t (t.id)}

@@ -19,11 +19,11 @@ export function powerAt(curve: Curve, soc: number): number {
 }
 
 /** Sekunden von 0 % bis zu jedem vollen Prozentwert an einer Säule mit stationKw. */
-export function chargeTable(curve: Curve, capacityKwh: number, stationKw: number, coldFactor = 1): number[] {
+export function chargeTable(curve: Curve, capacityKwh: number, stationKw: number, coldFactor = 1, timeFactor = 1): number[] {
   const table = [0];
   for (let soc = 0; soc < 100; soc++) {
     const kw = Math.min(powerAt(curve, soc + 0.5) * coldFactor, stationKw);
-    table.push(table[soc] + ((capacityKwh / 100) * 3600) / kw);
+    table.push(table[soc] + (((capacityKwh / 100) * 3600) / kw) * timeFactor);
   }
   return table;
 }

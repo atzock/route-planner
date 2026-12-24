@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { untrack } from 'svelte';
+  import { tripLegs } from '#lib/trips.ts';
   import { duration } from '#lib/format.ts';
   import type { planTrip } from '#lib/server/trip.ts';
   import { legParts, timeline, type Leg } from '#lib/timeline.ts';
@@ -12,13 +14,44 @@
     reserve: number;
     startLabel: string;
     onedit: () => void;
+    onshown: () => void;
+    onreplan: () => void;
   };
-  let { result: planned, soc, reserve, startLabel, onedit }: Props = $props();
+  let { result: planned, soc, reserve, startLabel, onedit, onshown, onreplan }: Props = $props();
 
   // Der Vorschlag ersetzt auf Wunsch Stopps, Summen und Links; die Route bleibt gleich.
   let useSuggestion = $state(false);
   const result = $derived(useSuggestion && planned.alternative ? { ...planned, ...planned.alternative } : planned);
   const gain = $derived(planned.alternative ? planned.totalS - planned.alternative.totalS : 0);
+
+  $effect(() => untrack(onshown));
+
+  // Die angezeigte Planung unter „Fahrten“ ablegen. Dieselbe Planung wird nur einmal angelegt.
+  let added = $state('');
+  async function addTrip() {
+    const short = (label: string) => label.split(',')[0];
+    try {
+      const res = await fetch('/fahrten/merken', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        // Läuft auch weiter, wenn gleich danach Google Maps aufgeht.
+        keepalive: true,
+        body: JSON.stringify({
+          id: result.departAt + (useSuggestion ? 1 : 0),
+          title: `${short(startLabel)} → ${short(result.places[result.places.length - 1])}`,
+          factor: result.factor,
+          chargeFactor: result.chargeFactor,
+          coldFactor: result.coldFactor,
+          legs: tripLegs(soc, result.stops.map((s) => ({ ...s, town: splitAddress(s.address).town })), result.arriveSoc, result.km)
+        })
+      });
+      added = res.ok ? 'Unter „Fahrten“ gespeichert.' : 'Konnte nicht gespeichert werden.';
+    } catch {
+      added = 'Konnte nicht gespeichert werden.';
+    }
+  }
+  const clock = (afterS: number) =>
+    new Date(result.departAt + afterS * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 
   const rows = $derived(timeline(soc, result.arriveSoc, result.km, result.stops, result.vias));
   const markers = $derived.by(() => {
@@ -97,12 +130,12 @@
 
   <div class="action-bar lg:static lg:mt-3 lg:border-0 lg:p-0">
     {#if result.links.length === 1}
-      <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer"><Icon name="map" />In Google Maps öffnen</a>
+      <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer" onclick={addTrip}><Icon name="map" />In Google Maps öffnen</a>
     {:else}
       <p class="mb-2 text-center text-sm font-medium">In Google Maps öffnen</p>
       <div class="mx-auto flex max-w-2xl flex-wrap gap-2 lg:max-w-none">
         {#each result.links as link, i}
-          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer"><Icon name="map" />Teil {i + 1}</a>
+          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer" onclick={addTrip}><Icon name="map" />Teil {i + 1}</a>
         {/each}
       </div>
     {/if}
@@ -124,19 +157,22 @@
         <div class="min-w-0 grow" style={leg ? `min-height:${height(leg.km)}px` : undefined}>
           {#if point.kind === 'start'}
             <p class="font-semibold">{startLabel}</p>
-            <p class="text-sm text-muted dark:text-muted-night">Start mit <strong>{soc} %</strong></p>
+            <p class="text-sm text-muted dark:text-muted-night">Abfahrt {clock(0)} mit <strong>{soc} %</strong></p>
           {:else if point.kind === 'via'}
             <p class="font-medium">{point.label}</p>
             <p class="text-sm text-muted dark:text-muted-night">Zwischenziel</p>
           {:else if point.kind === 'end'}
             <p class="font-semibold">{result.places.at(-1)}</p>
-            <p class="text-sm text-muted dark:text-muted-night">Ankunft mit <strong>{result.arriveSoc} %</strong></p>
+            <p class="text-sm text-muted dark:text-muted-night">Ankunft um <strong>{clock(result.totalS)}</strong> mit <strong>{result.arriveSoc} %</strong></p>
           {:else}
             {@const stop = point.stop}
             {@const low = stop.arriveSoc < reserve}
             {@const place = splitAddress(stop.address)}
             <article class="card {low ? '!border-danger !bg-danger/10' : ''}">
-              <h2 class="text-lg font-semibold">{place.town}</h2>
+              <div class="flex items-baseline justify-between gap-2">
+                <h2 class="text-lg font-semibold">{place.town}</h2>
+                <span class="shrink-0 text-sm text-muted dark:text-muted-night">an {clock(stop.etaS)}</span>
+              </div>
               <p class="text-sm text-muted dark:text-muted-night">{place.street}</p>
               <p class="text-[13px] text-muted dark:text-muted-night">{stop.name}</p>
               {#if low}<p class="mt-2 font-semibold text-danger">⚠ Unter Reserve ({reserve} %)</p>{/if}
@@ -148,6 +184,18 @@
                 <span class="font-semibold {stop.own ? 'text-accent-strong dark:text-accent' : 'text-neutral-900 underline decoration-warn decoration-2 underline-offset-4 dark:text-neutral-100'}">{stop.own ? 'Eigene Säule' : 'Roaming'}</span>
                 · {num(stop.kw)} kW · {stop.points} CCS · {num(stop.kwh, 1)} kWh
               </p>
+              {#if stop.backup}
+                {@const spare = splitAddress(stop.backup.address)}
+                <details class="mt-2 border-t border-line pt-1 dark:border-line-night">
+                  <summary class="flex min-h-12 items-center text-sm font-medium text-accent-strong dark:text-accent">Falls belegt oder defekt</summary>
+                  <p class="font-medium">{spare.town}</p>
+                  <p class="text-sm text-muted dark:text-muted-night">{spare.street} · {stop.backup.name}</p>
+                  <p class="mt-1 text-[13px] text-muted dark:text-muted-night">
+                    {stop.backup.own ? 'Eigene Säule' : 'Roaming'} · rund {num(stop.backup.km, 1)} km · Ankunft mit etwa {stop.backup.arriveSoc} %
+                  </p>
+                  <a class="btn-quiet -ml-3" href={stop.backup.link} target="_blank" rel="noreferrer">Dorthin navigieren</a>
+                </details>
+              {/if}
             </article>
           {/if}
           {#if leg}<p class="py-2 text-[13px] text-muted dark:text-muted-night">{num(leg.km)} km</p>{/if}
@@ -156,6 +204,9 @@
     {/each}
   </ol>
 
+  <button type="button" class="chip mt-4 w-full" onclick={onreplan}>Unterwegs? Ab hier neu planen</button>
+  <button type="button" class="chip mt-2 w-full" onclick={addTrip}>Zu Fahrten hinzufügen</button>
+  {#if added}<p class="mt-2 text-center text-sm" role="status">{added}</p>{/if}
   <p class="mt-4 px-1 text-[13px] text-muted dark:text-muted-night">
   Geschätzt: {num(result.consumption, 1)} kWh/100 km bei {num(result.temp)} °C ({result.tempSource}). Kosten nur für die
   Ladestopps. Ob eine Roaming-Säule mit deinem Vertrag funktioniert und was sie kostet, zeigt nur die App des Anbieters.

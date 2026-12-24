@@ -25,6 +25,8 @@ export type PlanInput = {
   /** Roaming nur, wenn es ohne nicht geht. Zählt mehr als Stopps und Zeit. */
   preferOwn?: boolean;
   coldFactor: number;
+  /** Gemessene Korrektur der Ladezeit */
+  chargeTimeFactor?: number;
 };
 
 export type Stop = {
@@ -83,7 +85,7 @@ export function plan(input: PlanInput): Plan {
       reached = Math.max(reached, profile.km[node.at]);
       const station = input.stations[node.station];
       let table = tables.get(station.kw);
-      if (!table) tables.set(station.kw, (table = chargeTable(curve, capacityKwh, station.kw, input.coldFactor)));
+      if (!table) tables.set(station.kw, (table = chargeTable(curve, capacityKwh, station.kw, input.coldFactor, input.chargeTimeFactor)));
       const fixed = input.chargeToSoc;
       const extra =
         input.stopSeconds +

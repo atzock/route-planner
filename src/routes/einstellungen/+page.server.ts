@@ -2,13 +2,14 @@ import { fail } from '@sveltejs/kit';
 import { parseCurve } from '#lib/charging.ts';
 import { DEFAULTS, FIELDS } from '#lib/settings.ts';
 import { db } from '#lib/server/db.ts';
-import { getSettings, saveSettings, tariffs } from '#lib/server/settings.ts';
+import { getSettings, savedPlaces, saveSettings, tariffs } from '#lib/server/settings.ts';
 
 export const load = ({ locals }) => {
   const imported = db().prepare("SELECT value FROM meta WHERE key = 'stations_imported'").get();
   return {
     settings: getSettings(locals.user!.id),
     tariffs: tariffs(),
+    places: savedPlaces(locals.user!.id),
     stations: Number(db().prepare('SELECT COUNT(*) AS n FROM stations').get()!.n),
     imported: imported ? new Date(Number(imported.value)).toLocaleDateString('de-DE') : null
   };
@@ -37,6 +38,21 @@ export const actions = {
 
   reset: ({ locals }) => {
     saveSettings(locals.user!.id, { ...DEFAULTS });
+    return { saved: true };
+  },
+
+  place: async ({ request, locals }) => {
+    const data = await request.formData();
+    const userId = locals.user!.id;
+    if (data.get('delete')) {
+      db().prepare('DELETE FROM places WHERE id = ? AND user_id = ?').run(number(data.get('delete')), userId);
+      return { saved: true };
+    }
+    const text = (key: string, max: number) => String(data.get(key) ?? '').trim().slice(0, max);
+    const [name, label, pos] = [text('name', 30), text('place', 200), text('place_pos', 40)];
+    if (!name || !label) return fail(400, { error: 'Bitte Namen und Adresse angeben.' });
+    if (savedPlaces(userId).length >= 12) return fail(400, { error: 'Mehr als 12 Orte sind nicht möglich.' });
+    db().prepare('INSERT INTO places (user_id, name, label, pos) VALUES (?, ?, ?, ?)').run(userId, name, label, pos);
     return { saved: true };
   },
 

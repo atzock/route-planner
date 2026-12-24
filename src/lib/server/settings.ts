@@ -16,3 +16,7 @@ export function saveSettings(userId: number, settings: Settings) {
 
 export const tariffs = () =>
   db().prepare('SELECT * FROM tariffs ORDER BY name').all().map((r) => ({ ...r })) as unknown as Tariff[];
+
+export type SavedPlace = { id: number; name: string; label: string; pos: string };
+export const savedPlaces = (userId: number) =>
+  db().prepare('SELECT id, name, label, pos FROM places WHERE user_id = ? ORDER BY name').all(userId).map((r) => ({ ...r })) as unknown as SavedPlace[];
