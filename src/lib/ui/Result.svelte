@@ -41,8 +41,10 @@
   </span>
 {/snippet}
 
-<div class="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:pb-0">
-  <section class="lg:col-start-2 lg:row-start-1">
+<!-- PC: links Übersicht und Zeitleiste, rechts füllt die Karte die restliche Breite. -->
+<div class="lg:grid lg:grid-cols-[minmax(22rem,30rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+<div class="min-w-0">
+  <section>
     <button type="button" class="btn-quiet -ml-3" onclick={onedit}><Icon name="back" />Ändern</button>
     {#if !result.stops.length}
       <div class="card mb-3 border-accent/50 bg-accent/10 dark:border-accent/50 dark:bg-accent/10">
@@ -64,7 +66,19 @@
     </p>
   </section>
 
-  <ol class="mt-4 lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:mt-0">
+  <div class="action-bar lg:static lg:mt-3 lg:border-0 lg:p-0">
+    {#if result.links.length === 1}
+      <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer"><Icon name="map" />In Google Maps öffnen</a>
+    {:else}
+      <p class="mb-2 text-center text-sm font-medium">In Google Maps öffnen</p>
+      <div class="mx-auto flex max-w-2xl flex-wrap gap-2 lg:max-w-none">
+        {#each result.links as link, i}
+          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer"><Icon name="map" />Teil {i + 1}</a>
+        {/each}
+      </div>
+    {/if}
+  </div>
+  <ol class="mt-4">
     {#each rows as { point, leg }}
       <li class="flex gap-3">
         <div class="flex w-12 shrink-0 flex-col items-center">
@@ -113,25 +127,14 @@
     {/each}
   </ol>
 
-  <div class="lg:sticky lg:top-16 lg:col-start-2 lg:row-start-2 lg:mt-4 lg:space-y-4">
-  <div class="action-bar lg:static lg:border-0 lg:p-0">
-    {#if result.links.length === 1}
-      <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer"><Icon name="map" />In Google Maps öffnen</a>
-    {:else}
-      <p class="mb-2 text-center text-sm font-medium">In Google Maps öffnen</p>
-      <div class="mx-auto flex max-w-2xl flex-wrap gap-2 lg:max-w-none">
-        {#each result.links as link, i}
-          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer"><Icon name="map" />Teil {i + 1}</a>
-        {/each}
-      </div>
-    {/if}
-  </div>
-    <RouteMap line={result.line} {markers} />
-  </div>
-</div>
-
-<p class="mt-4 px-1 text-[13px] text-muted dark:text-muted-night">
+  <p class="mt-4 px-1 text-[13px] text-muted dark:text-muted-night">
   Geschätzt: {num(result.consumption, 1)} kWh/100 km bei {num(result.temp)} °C ({result.tempSource}). Kosten nur für die
   Ladestopps. Ob eine Roaming-Säule mit deinem Vertrag funktioniert und was sie kostet, zeigt nur die App des Anbieters.
   Belegung und Störungen sind nicht bekannt. Google Maps kann leicht abweichend routen.
 </p>
+</div>
+
+  <div class="hidden lg:sticky lg:top-16 lg:block">
+    <RouteMap line={result.line} {markers} />
+  </div>
+</div>

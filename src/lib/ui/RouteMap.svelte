@@ -47,4 +47,4 @@
   });
 </script>
 
-<div bind:this={element} class="isolate hidden h-[calc(100dvh-17rem)] min-h-80 overflow-hidden rounded-2xl border border-line lg:block dark:border-line-night" role="region" aria-label="Karte der Route"></div>
+<div bind:this={element} class="isolate hidden h-[calc(100dvh-5rem)] min-h-96 overflow-hidden rounded-2xl border border-line lg:block dark:border-line-night" role="region" aria-label="Karte der Route"></div>

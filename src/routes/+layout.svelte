@@ -4,8 +4,10 @@
   import Icon from '#lib/ui/Icon.svelte';
   let { children, data } = $props();
   const inSettings = $derived(page.url.pathname === '/einstellungen');
-  // Einstellungen bleiben einspaltig, die Planung wird am Tablet und PC breiter.
-  const width = $derived(inSettings ? 'max-w-lg' : 'max-w-lg md:max-w-2xl lg:max-w-6xl');
+  // Am PC wird die Monitorbreite genutzt, am Handy bleibt es eine Spalte.
+  const width = $derived(
+    inSettings ? 'max-w-lg md:max-w-2xl lg:max-w-6xl xl:max-w-[100rem]' : 'max-w-lg md:max-w-2xl lg:max-w-[120rem]'
+  );
 </script>
 
 {#if data.user}

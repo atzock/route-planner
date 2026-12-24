@@ -66,7 +66,7 @@
 
 <form
   method="POST"
-  class="mx-auto max-w-2xl space-y-4 pb-28 {showResult ? 'hidden' : ''}"
+  class="mx-auto max-w-2xl space-y-4 pb-28 {showResult ? 'hidden' : 'lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 lg:pt-4 lg:pb-0'}"
   use:enhance={() => {
     busy = true;
     editing = false;
@@ -80,6 +80,7 @@
     };
   }}
 >
+  <div class="space-y-4">
   <section class="card !p-3">
     <div class="flex items-center gap-2">
       <span class="ml-1 size-3 shrink-0 rounded-full border-[3px] border-accent"></span>
@@ -124,6 +125,9 @@
     </label>
   </section>
 
+  </div>
+
+  <div class="space-y-4">
   {#if form?.error && !busy}<p bind:this={output} class="error" role="alert">{form.error}</p>{/if}
 
   <fieldset>
@@ -182,8 +186,9 @@
     </div>
   </details>
 
-  <div class="action-bar">
-    <button class="btn mx-auto max-w-2xl" disabled={busy}>Route planen</button>
+  <div class="action-bar lg:static lg:border-0 lg:p-0">
+    <button class="btn mx-auto max-w-2xl lg:max-w-none" disabled={busy}>Route planen</button>
+  </div>
   </div>
 </form>
 
