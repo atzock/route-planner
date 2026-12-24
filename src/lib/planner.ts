@@ -19,10 +19,11 @@ export type PlanInput = {
   reserveSoc: number;
   /** Mindeststand am Ziel, nie unter der Reserve. */
   targetSoc?: number;
-  /** Fester Ladestand an jedem Stopp. Dann zählt zuerst die Zahl der Stopps, danach die Zeit. */
+  /** Fester Ladestand an jedem Stopp. Dann zählt die Zahl der Stopps mehr als die Zeit. */
   chargeToSoc?: number;
   stopSeconds: number;
-  roamingPenaltySeconds: number;
+  /** Roaming nur, wenn es ohne nicht geht. Zählt mehr als Stopps und Zeit. */
+  preferOwn?: boolean;
   coldFactor: number;
 };
 
@@ -44,11 +45,14 @@ const DETOUR_KMH = 40;
 const MIN_CHARGE = 5;
 // Wiegt jede Zeitersparnis auf: ein Stopp weniger ist immer besser.
 const STOP_PRIORITY = 1e7;
+// Wiegt jede Zahl von Stopps auf: lieber öfter an eigenen Säulen als einmal Roaming.
+const ROAMING_PRIORITY = 1e9;
 
 /**
  * Kürzeste Gesamtzeit per dynamischer Programmierung über (Säule, Akkustand in ganzen Prozent).
  * Die Fahrzeit entlang der Route ist immer gleich, verglichen werden Laden, Stopps und Umwege.
  * Mit chargeToSoc wird immer genau bis dorthin geladen und die Zahl der Stopps minimiert.
+ * Mit preferOwn kommen davor möglichst wenige Roaming-Stopps.
  * Ankunftswerte werden abgerundet, die Reserve gilt auf der ganzen Strecke.
  */
 export function plan(input: PlanInput): Plan {
@@ -82,7 +86,9 @@ export function plan(input: PlanInput): Plan {
       if (!table) tables.set(station.kw, (table = chargeTable(curve, capacityKwh, station.kw, input.coldFactor)));
       const fixed = input.chargeToSoc;
       const extra =
-        input.stopSeconds + (station.own ? 0 : input.roamingPenaltySeconds) + (fixed === undefined ? 0 : STOP_PRIORITY);
+        input.stopSeconds +
+        (input.preferOwn && !station.own ? ROAMING_PRIORITY : 0) +
+        (fixed === undefined ? 0 : STOP_PRIORITY);
       let best = Infinity;
       let bestArr = -1;
       for (let dep = MIN_CHARGE; dep <= 100; dep++) {

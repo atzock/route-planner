@@ -9,7 +9,7 @@
   const rows = $derived([...data.tariffs, empty]);
   const pick = (...keys: NumberKey[]) => keys.map((key) => FIELDS.find((f) => f.key === key)!);
   const vehicle = pick('capacityKwh', 'maxSpeedKmh', 'factor');
-  const stops = pick('minStationKw', 'corridorKm', 'stopMinutes', 'roamingPenaltyMin');
+  const stops = pick('minStationKw', 'corridorKm', 'stopMinutes');
   const expert = pick('massKg', 'cdA', 'crr', 'driveEff', 'recupEff', 'auxKw', 'chargeEff');
   const cent = (euro: number) => `${Math.round(euro * 100)} ct`;
 

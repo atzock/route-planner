@@ -32,6 +32,7 @@
     ];
   });
   const euro = (n: number) => n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  const span = (s: number) => (s < 3600 ? `${Math.round(s / 60)} min` : duration(s));
   const num = (n: number, digits = 0) => n.toLocaleString('de-DE', { maximumFractionDigits: digits });
   // Abschnittshöhe grob nach Kilometern.
   const height = (km: number) => Math.round(Math.min(160, 40 + km * 0.45));
@@ -71,13 +72,24 @@
     </p>
     {#if planned.alternative}
       <div class="card mt-3 !border-accent/50 !bg-accent/10">
-        <h2 class="font-semibold">{useSuggestion ? 'Vorschlag übernommen' : 'Vorschlag'}: nur bis {planned.alternative.chargeTo} % laden</h2>
-        <p class="mt-1 text-sm">
-          {gain < 3600 ? `${Math.round(gain / 60)} min` : duration(gain)} schneller bei gleich vielen Stopps{planned.cost - planned.alternative.cost >= 0.5 ? ` und ${euro(planned.cost - planned.alternative.cost)} günstiger` : ''}.
-          Schont auch den Akku.
-        </p>
+        {#if planned.alternative.stops.length < planned.stops.length}
+          {@const saved = planned.stops.length - planned.alternative.stops.length}
+          {@const price = planned.alternative.cost - planned.cost}
+          <h2 class="font-semibold">{useSuggestion ? 'Vorschlag übernommen' : 'Vorschlag'}: {saved} {saved === 1 ? 'Stopp' : 'Stopps'} weniger mit Roaming</h2>
+          <p class="mt-1 text-sm">
+            {planned.alternative.roaming} {planned.alternative.roaming === 1 ? 'Stopp' : 'Stopps'} an fremden Säulen,
+            {gain >= 0 ? `${span(gain)} schneller` : `${span(-gain)} langsamer`},
+            {euro(Math.abs(price))} {price >= 0 ? 'teurer' : 'günstiger'}.
+          </p>
+        {:else}
+          <h2 class="font-semibold">{useSuggestion ? 'Vorschlag übernommen' : 'Vorschlag'}: nur bis {planned.alternative.chargeTo} % laden</h2>
+          <p class="mt-1 text-sm">
+            {span(gain)} schneller bei gleich vielen Stopps{planned.cost - planned.alternative.cost >= 0.5 ? ` und ${euro(planned.cost - planned.alternative.cost)} günstiger` : ''}.
+            Schont auch den Akku.
+          </p>
+        {/if}
         <button type="button" class="btn-quiet -ml-3" onclick={() => (useSuggestion = !useSuggestion)}>
-          {useSuggestion ? `Zurück zu ${planned.chargeTo} %` : 'Übernehmen'}
+          {useSuggestion ? 'Zurück zum ersten Plan' : 'Übernehmen'}
         </button>
       </div>
     {/if}

@@ -38,13 +38,13 @@ Es gibt keine Registrierung. Login: höchstens 10 Versuche je Adresse und 20 je 
 - **Verbrauch:** je 500 m aus Luft- und Rollwiderstand, Höhenunterschied (mit Rekuperation), Heizung/Klima und
   Tempo aus dem Routing. Temperatur laut Vorhersage oder von Hand.
 - **Laden:** Ladekurve, begrenzt durch die Leistung der Säule, langsamer bei Kälte.
+- **Eigene Säulen:** Roaming wird nur geplant, wenn es ohne nicht geht. Spart Roaming einen Stopp, erscheint das als Vorschlag.
 - **Ladestand:** An jedem Stopp wird bis zu einem festen Wert geladen (Standard 90 %, in den Einstellungen änderbar).
   Die Planung nimmt dann zuerst möglichst wenige Stopps und danach die kürzeste Zeit. Reicht ein niedrigerer Stand
   bei gleich vielen Stopps und spart mindestens 5 Minuten, zeigt das Ergebnis ihn als Vorschlag zum Übernehmen.
 - **Am Ziel:** Ein eigener Mindeststand ist einstellbar (nie unter der Reserve).
 - **Optimierung:** dynamische Programmierung über Säulen und Akkustand (ganze Prozent, abgerundet).
   Minimiert Fahr- und Ladezeit plus Zeitverlust je Stopp. Die Reserve gilt auf der ganzen Strecke.
-- **Eigene Säulen** werden über einen wählbaren Zeitaufschlag für Roaming-Stopps bevorzugt.
 
 ## Grenzen
 

@@ -69,11 +69,10 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
     reserveSoc: input.reserve,
     targetSoc: input.target,
     stopSeconds: settings.stopMinutes * 60,
-    roamingPenaltySeconds: settings.roamingPenaltyMin * 60,
     coldFactor: coldChargeFactor(meanTemp)
   };
   const chargeTo = Math.round(settings.chargeToSoc);
-  const result = plan({ ...base, chargeToSoc: chargeTo });
+  const result = plan({ ...base, preferOwn: true, chargeToSoc: chargeTo });
   if (!result.ok)
     throw new UserError(
       `Keine gültige Route mit ${input.reserve} % Reserve, ${input.target} % am Ziel und Laden bis ${chargeTo} % möglich. Erreichbar sind höchstens rund ${Math.round(result.reachedKm)} von ${Math.round(total)} km. ` +
@@ -129,14 +128,22 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
   };
   const main = variant(result, chargeTo);
 
-  // Besserer Vorschlag: bis zu einem niedrigeren Stand laden, wenn das gleich viele Stopps und spürbar weniger Zeit braucht.
-  let alternative: typeof main | null = null;
-  if (main.stops.length) {
+  // Höchstens ein Vorschlag. Vorrang hat: mit Roaming weniger Stopps.
+  let alternative: (typeof main & { roaming: number }) | null = null;
+  const roaming = (v: typeof main) => v.stops.filter((s) => !s.own).length;
+  const mixed = plan({ ...base, chargeToSoc: chargeTo });
+  if (mixed.ok && mixed.stops.length < main.stops.length) {
+    const found = variant(mixed, chargeTo);
+    alternative = { ...found, roaming: roaming(found) };
+  } else if (main.stops.length) {
+    // Sonst: bis zu einem niedrigeren Stand laden, wenn das bei gleich vielen Stopps spürbar Zeit spart.
     for (let level = chargeTo - 5; level >= 60; level -= 5) {
-      const other = plan({ ...base, chargeToSoc: level });
+      const other = plan({ ...base, preferOwn: true, chargeToSoc: level });
       if (!other.ok || other.stops.length !== main.stops.length) continue;
       const found = variant(other, level);
-      if (found.totalS <= main.totalS - 5 * 60 && found.totalS < (alternative?.totalS ?? Infinity)) alternative = found;
+      if (roaming(found) > roaming(main)) continue;
+      if (found.totalS <= main.totalS - 5 * 60 && found.totalS < (alternative?.totalS ?? Infinity))
+        alternative = { ...found, roaming: roaming(found) };
     }
   }
 

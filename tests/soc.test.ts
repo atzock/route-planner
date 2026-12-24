@@ -23,7 +23,6 @@ const input = (over: Partial<PlanInput>): PlanInput => ({
   startSoc: 90,
   reserveSoc: 15,
   stopSeconds: 300,
-  roamingPenaltySeconds: 600,
   coldFactor: 1,
   ...over
 });
@@ -118,6 +117,28 @@ describe('Ladeplanung', () => {
     expect(fastest.ok && fewest.ok && fewest.stops.length <= fastest.stops.length).toBe(true);
     expect(fewest.ok && fewest.stops).toHaveLength(2);
   });
+  it('nimmt für eigene Säulen auch einen Stopp mehr in Kauf', () => {
+    // Roaming bei km 190 und 380 reicht mit zwei Stopps, eigene Säulen alle 130 km brauchen mehr.
+    const stations = [
+      { ...station(190), own: false },
+      { ...station(380), own: false },
+      station(130),
+      station(260),
+      station(390),
+      station(480)
+    ];
+    const base = { profile: road(560), stations, chargeToSoc: 90 };
+    const mixed = plan(input(base));
+    const own = plan(input({ ...base, preferOwn: true }));
+    expect(mixed.ok && mixed.stops).toHaveLength(2);
+    expect(own.ok && own.stops.every((s) => stations[s.station].own)).toBe(true);
+    expect(own.ok && own.stops.length).toBeGreaterThan(2);
+  });
+  it('nutzt Roaming, wenn es ohne nicht geht', () => {
+    const stations = [{ ...station(190), own: false }, station(380)];
+    const result = plan(input({ profile: road(500), stations, chargeToSoc: 90, preferOwn: true }));
+    expect(result.ok && result.stops.map((s) => s.station)).toEqual([0, 1]);
+  });
   it('plant ohne Stopp, wenn der Akku reicht', () => {
     const result = plan(input({ profile: road(100), stations: [station(50)] }));
     expect(result.ok && result.stops).toEqual([]);
@@ -126,7 +147,7 @@ describe('Ladeplanung', () => {
     expect(plan(input({ stations: [station(50)] })).ok).toBe(false);
   });
   it('bevorzugt eigene Säulen', () => {
-    const p = input({ profile: road(300), stations: [station(150, false), station(152, true)] });
+    const p = input({ profile: road(300), stations: [station(150, false), station(152, true)], preferOwn: true });
     const result = plan(p);
     expect(result.ok && result.stops.map((s) => s.station)).toEqual([1]);
   });
