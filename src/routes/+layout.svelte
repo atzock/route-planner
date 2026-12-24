@@ -22,10 +22,10 @@
           <span class="grid size-8 place-items-center rounded-xl bg-accent text-white"><Icon name="bolt" class="size-4.5" /></span>
           <span class="hidden sm:inline">Ladeplaner</span>
         </a>
-        <nav class="flex gap-1" aria-label="Bereiche">
+        <nav class="flex rounded-2xl bg-field dark:bg-field-night" aria-label="Bereiche">
           {#each [['/', 'Planen'], ['/fahrten', 'Fahrten']] as [href, label]}
             {@const on = page.url.pathname === href}
-            <a {href} class="chip flex items-center {on ? 'chip-on' : ''}" aria-current={on ? 'page' : undefined}>{label}</a>
+            <a {href} class="flex min-h-12 items-center rounded-2xl border px-5 text-[15px] font-semibold {on ? 'border-accent bg-surface text-accent-strong dark:bg-surface-night dark:text-accent' : 'border-transparent text-muted dark:text-muted-night'}" aria-current={on ? 'page' : undefined}>{label}</a>
           {/each}
         </nav>
         <nav class="flex items-center">

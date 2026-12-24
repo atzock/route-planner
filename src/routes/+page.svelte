@@ -7,6 +7,7 @@
   import Result from '#lib/ui/Result.svelte';
   import Skeleton from '#lib/ui/Skeleton.svelte';
   import PlaceInput from '#lib/ui/PlaceInput.svelte';
+  import { commonPrefix, splitLabel } from '#lib/town.ts';
   import type { LastTrip } from '#lib/lasttrip.ts';
 
   let { form, data } = $props();
@@ -79,6 +80,10 @@
     socInput?.scrollIntoView({ block: 'center' });
   }
 
+  // Günstigste Grundgebühr zuerst: S, M, L.
+  const plans = $derived([...data.tariffs].sort((a, b) => a.monthly_fee - b.monthly_fee));
+  const prefix = $derived(commonPrefix(data.tariffs.map((t) => t.name)));
+
   function setReserve(value: number) {
     reserve = value;
     target = Math.max(target, value);
@@ -119,7 +124,7 @@
 <form
   method="POST"
   action="?/plan"
-  class="mx-auto max-w-2xl space-y-4 pb-28 {showResult ? 'hidden' : 'lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 lg:pt-4 lg:pb-0'}"
+  class="mx-auto max-w-2xl space-y-4 pb-28 {showResult ? 'hidden' : 'lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 lg:pt-12 lg:pb-0'}"
   use:enhance={() => {
     busy = true;
     hint = '';
@@ -135,6 +140,12 @@
   }}
 >
   <div class="space-y-4">
+  {#if last}
+    <button type="button" class="chip w-full !justify-start gap-2 !text-accent-strong dark:!text-accent" onclick={replan}>
+      <Icon name="locate" class="size-4 shrink-0" />
+      <span class="truncate">Ab hier neu planen: {splitLabel(last.ziel).title}</span>
+    </button>
+  {/if}
   <section class="card !p-3">
     <div class="flex items-center gap-2" onfocusin={() => (field = 'start')}>
       <span class="ml-1 size-3 shrink-0 rounded-full border-[3px] border-accent"></span>
@@ -195,11 +206,11 @@
   {#if form?.error && !busy}<p bind:this={output} class="error" role="alert">{form.error}</p>{/if}
 
   <fieldset>
-    <legend class="group-title">Ladevertrag</legend>
-    <div class="flex flex-wrap gap-2">
-      {#each data.tariffs as t}
+    <legend class="group-title">Ladevertrag{prefix ? ` · ${prefix}` : ''}</legend>
+    <div class={plans.length <= 4 ? 'grid auto-cols-fr grid-flow-col gap-2' : 'flex flex-wrap gap-2'}>
+      {#each plans as t}
         <label class="chip cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-accent {tariffId === t.id ? 'chip-on' : ''}">
-          <input class="sr-only" type="radio" name="tariff" value={t.id} bind:group={tariffId} />{t.name}
+          <input class="sr-only" type="radio" name="tariff" value={t.id} bind:group={tariffId} />{prefix ? t.name.slice(prefix.length + 1) : t.name}
         </label>
       {/each}
     </div>
@@ -260,12 +271,6 @@
   </div>
   </div>
 </form>
-
-{#if last && !showResult}
-  <div class="mx-auto max-w-2xl pb-28 lg:max-w-6xl lg:pt-6 lg:pb-0">
-    <button type="button" class="chip w-full" onclick={replan}>Letzte Fahrt nach {last.ziel.split(',')[0]}: ab hier neu planen</button>
-  </div>
-{/if}
 
 <div aria-live="polite">
   {#if busy}

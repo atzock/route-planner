@@ -8,7 +8,8 @@
     new Date(ms).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Europe/Berlin' });
 </script>
 
-<div class="mx-auto max-w-2xl space-y-4">
+<div class="mx-auto max-w-2xl space-y-4 lg:max-w-6xl lg:pt-4">
+  <div class="space-y-4 lg:grid lg:grid-cols-2 lg:items-center lg:gap-6 lg:space-y-0">
   <section class="card grid grid-cols-2 gap-2 text-center">
     <div>
       <p class="text-lg font-bold">{num(data.factor)} ×</p>
@@ -23,6 +24,7 @@
     Trag ein, was das Auto wirklich angezeigt hat. Je mehr Etappen, desto genauer plant die App. Fahrten landen hier,
     wenn du sie in Google Maps öffnest oder im Ergebnis „Zu Fahrten hinzufügen“ antippst.
   </p>
+  </div>
 
   {#if !data.trips.length}
     <p class="card text-center">Noch keine Fahrten.</p>
@@ -40,6 +42,7 @@
       </summary>
       <form method="POST" action="?/save" class="space-y-4 pb-4" use:enhance={() => ({ update }) => update({ reset: false })}>
         <input type="hidden" name="id" value={trip.id} />
+        <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {#each trip.legs as leg, i}
           <fieldset class="border-t border-line pt-3 dark:border-line-night">
             <legend class="sr-only">{leg.label}</legend>
@@ -58,7 +61,8 @@
             </div>
           </fieldset>
         {/each}
-        <button class="btn">Speichern</button>
+        </div>
+        <button class="btn mx-auto max-w-sm">Speichern</button>
         {#if form?.saved === trip.id}<p class="success text-center" role="status">Gespeichert, Korrekturen neu berechnet.</p>{/if}
         <div class="text-center">
           <button class="btn-quiet !text-danger" formaction="?/delete" onclick={(e) => confirm('Diese Fahrt löschen?') || e.preventDefault()}>Fahrt löschen</button>
