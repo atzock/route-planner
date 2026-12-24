@@ -1,9 +1,30 @@
 @import 'tailwindcss';
 
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, 'Segoe UI', Roboto, sans-serif;
+}
+
+@layer base {
+  html { color-scheme: light dark; -webkit-tap-highlight-color: transparent; }
+  body { @apply bg-neutral-100 text-neutral-900 antialiased dark:bg-black dark:text-neutral-100; }
+  button, summary, select, a { touch-action: manipulation; cursor: pointer; }
+}
+
 @layer components {
-  .card { @apply rounded-2xl bg-white p-4 shadow-sm dark:bg-slate-900; }
-  .input { @apply mt-1 w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base dark:border-slate-700 dark:bg-slate-800; }
-  .btn { @apply block w-full rounded-xl bg-emerald-600 px-4 py-3 text-center font-semibold text-white active:bg-emerald-700 disabled:opacity-60; }
-  .btn-light { @apply rounded-xl border border-slate-300 px-3 py-2 text-sm dark:border-slate-700; }
-  .error { @apply rounded-xl bg-red-100 p-3 text-red-800 dark:bg-red-950 dark:text-red-200; }
+  .card { @apply rounded-3xl bg-white p-5 shadow-[0_1px_2px_rgb(0_0_0/0.04),0_8px_24px_rgb(0_0_0/0.04)] dark:bg-neutral-900 dark:shadow-none; }
+  .group-title { @apply px-4 pb-2 text-[13px] font-medium text-neutral-500; }
+  .label { @apply mb-1.5 block text-[13px] font-medium text-neutral-500; }
+  /* 16px Schrift, sonst zoomt iOS beim Antippen in das Feld. */
+  .input { @apply block w-full min-w-0 appearance-none rounded-xl border-0 bg-neutral-100 px-3.5 py-3 text-base outline-none placeholder:text-neutral-400 focus:ring-2 focus:ring-emerald-500 dark:bg-neutral-800; }
+  .select { @apply pr-10; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 1.1rem; }
+  .btn { @apply flex w-full items-center justify-center gap-2 rounded-2xl bg-emerald-600 px-4 py-3.5 text-center text-[17px] font-semibold text-white transition duration-100 active:scale-[0.98] active:bg-emerald-700 disabled:opacity-60; }
+  .btn-quiet { @apply inline-flex items-center gap-1.5 rounded-full px-3 py-2 text-sm font-medium text-emerald-700 transition duration-100 active:scale-95 active:bg-emerald-50 dark:text-emerald-400 dark:active:bg-emerald-950; }
+  .icon-btn { @apply grid size-10 shrink-0 place-items-center rounded-full text-neutral-500 transition duration-100 active:scale-90 active:bg-neutral-200 dark:active:bg-neutral-800; }
+  .error { @apply rounded-2xl bg-red-50 p-4 text-[15px] text-red-800 dark:bg-red-950/60 dark:text-red-200; }
+  .success { @apply rounded-2xl bg-emerald-50 p-4 text-[15px] text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-200; }
+  .slider { @apply h-9 w-full accent-emerald-600; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; scroll-behavior: auto !important; }
 }
