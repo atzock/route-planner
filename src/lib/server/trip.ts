@@ -14,6 +14,10 @@ export type TripInput = {
   start: string;
   ziel: string;
   via: string[];
+  /** Koordinaten gewählter Vorschläge, sonst leer */
+  startPos: string;
+  zielPos: string;
+  viaPos: string[];
   soc: number;
   reserve: number;
   target: number;
@@ -29,7 +33,9 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
   if (!stations.length) throw new UserError('Noch keine Ladesäulen geladen. Der Import läuft eventuell noch.');
 
   const places: Place[] = [];
-  for (const text of [input.start, ...input.via, input.ziel]) places.push(await geocode(text));
+  const texts = [input.start, ...input.via, input.ziel];
+  const positions = [input.startPos, ...input.viaPos, input.zielPos];
+  for (const [i, text] of texts.entries()) places.push(await geocode(text, positions[i]));
   const route = await fetchRoute(places);
   const chunks = toChunks(route.coordinates, route.steps);
   if (!chunks.length) throw new UserError('Start und Ziel liegen praktisch am selben Ort.');
@@ -105,6 +111,7 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
   const chargeS = stops.reduce((sum, s) => sum + s.chargeSeconds, 0);
   return {
     places: places.map((x) => x.label),
+    vias: viaKm.map((v, i) => ({ label: places[i + 1].label, km: v.km })),
     tariff: tariff.name,
     stops,
     links,
