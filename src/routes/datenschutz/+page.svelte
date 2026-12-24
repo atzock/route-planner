@@ -33,8 +33,10 @@
 
   <h2>Routenplanung</h2>
   <p>
-    Start, Ziel und Zwischenziele werden zur Berechnung verwendet und nicht als Verlauf gespeichert. Den
-    Standort fragt dein Browser nur ab, wenn du den Standortknopf antippst. Unser Server gibt dabei weiter:
+    Start, Ziel und Zwischenziele werden zur Berechnung verwendet. Der Server speichert keinen Verlauf, nur
+    die Orte, die du selbst in den Einstellungen anlegst. Die letzte Fahrt (Ziel, Zwischenziele, geplante
+    Akkustände) merkt sich dein Browser lokal, damit du unterwegs neu planen kannst. Den Standort fragt dein
+    Browser nur ab, wenn du den Standortknopf oder „Ab hier neu planen“ antippst. Unser Server gibt dabei weiter:
   </p>
   <ul>
     <li>eingetippten Text ab 3 Zeichen an Photon (komoot, Deutschland) für Vorschläge,</li>

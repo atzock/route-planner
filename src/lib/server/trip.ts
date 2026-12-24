@@ -1,3 +1,4 @@
+import { findBackup } from '#lib/backup.ts';
 import { coldChargeFactor, parseCurve } from '#lib/charging.ts';
 import { profile, toChunks } from '#lib/energy.ts';
 import { mapsLinks } from '#lib/maps.ts';
@@ -22,6 +23,8 @@ export type TripInput = {
   reserve: number;
   target: number;
   temp: number | null;
+  /** Abfahrt als Zeitstempel in ms, null = jetzt */
+  depart: number | null;
   mobile: boolean;
 };
 
@@ -49,7 +52,8 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
     const at = Math.max(0, rough.km.findIndex((k) => k >= km) - 1);
     return { lat: chunks[at].lat, lon: chunks[at].lon, afterS: rough.seconds[at], km };
   });
-  const fetched = input.temp === null ? await temperatures(samples) : null;
+  const departAt = input.depart ?? Date.now();
+  const fetched = input.temp === null ? await temperatures(samples, departAt / 1000) : null;
   const temps = samples.map((_, i) => input.temp ?? fetched?.[i] ?? 5);
   const tempAt = (km: number) => temps[Math.round((km / total) * (count - 1))] ?? temps[0];
   const p = profile(chunks, tempAt, settings);
@@ -88,10 +92,28 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
 
   // Aus einem Planungsergebnis die Angaben für die Anzeige bauen.
   const variant = (result: Extract<ReturnType<typeof plan>, { ok: true }>, chargeTo: number) => {
+    // Fahrzeit bis zum Stopp plus alles Laden davor ergibt die Ankunftszeit.
+    let waited = 0;
     const stops = result.stops.map((stop) => {
       const s = near[stop.station];
       const kwh = (((stop.departSoc - stop.arriveSoc) / 100) * settings.capacityKwh) / settings.chargeEff;
+      const etaS = p.seconds[s.at] + waited;
+      waited += stop.chargeSeconds + settings.stopMinutes * 60;
+      const spare = findBackup({ lat: s.lat, lon: s.lon, arriveSoc: stop.arriveSoc }, stations, {
+        capacityKwh: settings.capacityKwh,
+        ownMatch: tariff.own_match,
+        blocked: settings.blockedOperators
+      });
       return {
+        etaS,
+        backup: spare && {
+          address: spare.station.address,
+          name: spare.station.name,
+          own: spare.own,
+          km: spare.km,
+          arriveSoc: spare.arriveSoc,
+          link: `https://www.google.com/maps/dir/?api=1&destination=${spare.station.lat.toFixed(6)},${spare.station.lon.toFixed(6)}&travelmode=driving`
+        },
         name: s.name,
         operator: s.operator,
         address: s.address,
@@ -156,6 +178,8 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
       ...chunks.map((c) => [c.lat, c.lon])
     ] as [number, number][],
     tariff: tariff.name,
+    departAt,
+    factor: settings.factor,
     ...main,
     alternative,
     consumption: (p.kwh[p.kwh.length - 1] / total) * 100,

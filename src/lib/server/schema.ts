@@ -29,6 +29,11 @@ export function openDb(path = process.env.DATABASE_PATH ?? 'data/app.db') {
       id INTEGER PRIMARY KEY, name TEXT NOT NULL, own_match TEXT NOT NULL,
       price_own REAL NOT NULL, price_roaming REAL NOT NULL, monthly_fee REAL NOT NULL DEFAULT 0
     );
+    CREATE TABLE IF NOT EXISTS places (
+      id INTEGER PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name TEXT NOT NULL, label TEXT NOT NULL, pos TEXT NOT NULL
+    );
     CREATE TABLE IF NOT EXISTS user_settings (
       user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE, json TEXT NOT NULL
     );

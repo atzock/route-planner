@@ -7,6 +7,9 @@
   import Result from '#lib/ui/Result.svelte';
   import Skeleton from '#lib/ui/Skeleton.svelte';
   import PlaceInput from '#lib/ui/PlaceInput.svelte';
+  import LastTripCard from '#lib/ui/LastTripCard.svelte';
+  import { legs, type LastTrip } from '#lib/lasttrip.ts';
+  import { splitAddress } from '#lib/town.ts';
 
   let { form, data } = $props();
   const initial = untrack(() => form?.input);
@@ -33,6 +36,57 @@
   let custom = $state(untrack(() => !RESERVES.includes(reserve)));
   let tariffId = $state(untrack(() => initial?.tariffId ?? data.tariffId));
 
+  let departText = $state('');
+  const departValue = $derived(departText ? new Date(departText).getTime() : '');
+  let field = $state<'start' | 'ziel'>('ziel');
+  let hint = $state('');
+  let socInput = $state<HTMLInputElement>();
+  let last = $state<LastTrip | null>(null);
+  const storageKey = untrack(() => `letzte-fahrt:${data.user?.name ?? ''}`);
+
+  function usePlace(place: { label: string; pos: string }) {
+    if (field === 'start') {
+      here = '';
+      start = place.label;
+      startPos = place.pos;
+      field = 'ziel';
+    } else {
+      ziel = place.label;
+      zielPos = place.pos;
+    }
+  }
+
+  // Merkt sich, was gerade angezeigt wird (auch nach „Vorschlag übernehmen“).
+  function remember(shown: NonNullable<typeof result>) {
+    const input = form!.input;
+    last = {
+      ziel: input.ziel,
+      zielPos: input.zielPos,
+      via: input.via.map((text, i) => ({ text, pos: input.viaPos[i] ?? '' })),
+      factor: shown.factor,
+      legs: legs(input.soc, shown.stops.map((s) => ({ ...s, town: splitAddress(s.address).town })), shown.arriveSoc)
+    };
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(last));
+    } catch {
+      // Speicher voll oder gesperrt: dann eben ohne.
+    }
+  }
+
+  async function replan() {
+    if (!last) return;
+    ziel = last.ziel;
+    zielPos = last.zielPos;
+    vias = last.via.map((v) => ({ id: nextVia++, ...v }));
+    departText = '';
+    editing = true;
+    hint = 'Trag deinen Akkustand von jetzt ein. Zwischenziele, an denen du schon warst, bitte entfernen.';
+    locate();
+    await tick();
+    socInput?.focus();
+    socInput?.scrollIntoView({ block: 'center' });
+  }
+
   function setReserve(value: number) {
     reserve = value;
     target = Math.max(target, value);
@@ -41,6 +95,12 @@
   // Am PC gilt das größere Limit von Google Maps, am Handy und Tablet das kleine.
   onMount(() => {
     if (!initial && matchMedia('(pointer: fine)').matches) mobileLinks = false;
+    if (last) return;
+    try {
+      last = JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+    } catch {
+      last = null;
+    }
   });
 
   function locate() {
@@ -66,9 +126,11 @@
 
 <form
   method="POST"
+  action="?/plan"
   class="mx-auto max-w-2xl space-y-4 pb-28 {showResult ? 'hidden' : 'lg:grid lg:max-w-6xl lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0 lg:pt-4 lg:pb-0'}"
   use:enhance={() => {
     busy = true;
+    hint = '';
     editing = false;
     scrollTo(0, 0);
     return async ({ update }) => {
@@ -82,7 +144,7 @@
 >
   <div class="space-y-4">
   <section class="card !p-3">
-    <div class="flex items-center gap-2">
+    <div class="flex items-center gap-2" onfocusin={() => (field = 'start')}>
       <span class="ml-1 size-3 shrink-0 rounded-full border-[3px] border-accent"></span>
       {#if here}
         <input type="hidden" name="start" value={here} />
@@ -106,12 +168,22 @@
       </div>
     {/each}
 
-    <div class="mt-2 flex items-center gap-2">
+    <div class="mt-2 flex items-center gap-2" onfocusin={() => (field = 'ziel')}>
       <span class="ml-1 size-3 shrink-0 rounded-[3px] bg-accent"></span>
       <PlaceInput name="ziel" label="Ziel" placeholder="Wohin?" bind:value={ziel} bind:pos={zielPos} required />
       <button type="button" class="icon-btn" aria-label="Zwischenziel hinzufügen" disabled={vias.length >= 5} onclick={() => vias.push({ id: nextVia++, text: '', pos: '' })}><Icon name="plus" /></button>
     </div>
   </section>
+
+  {#if data.places.length}
+    <div class="flex flex-wrap gap-2" aria-label="Gespeicherte Orte">
+      {#each data.places as place}
+        <button type="button" class="chip" onclick={() => usePlace(place)}>{place.name}</button>
+      {/each}
+    </div>
+  {/if}
+
+  {#if hint}<p class="success" role="status">{hint}</p>{/if}
 
   {#if locateMessage}<p class="error" role="alert">{locateMessage}</p>{/if}
 
@@ -121,7 +193,7 @@
         <span class="font-medium">Akku jetzt</span>
         <span class="text-3xl font-bold">{soc} %</span>
       </span>
-      <input class="slider" type="range" name="soc" min="0" max="100" bind:value={soc} />
+      <input bind:this={socInput} class="slider" type="range" name="soc" min="0" max="100" bind:value={soc} />
     </label>
   </section>
 
@@ -173,6 +245,11 @@
         <input class="slider" type="range" name="target" min="0" max="90" bind:value={target} oninput={() => (target = Math.max(target, reserve))} />
       </label>
       <label class="block">
+        <span class="label">Abfahrt (leer = jetzt)</span>
+        <input class="input" type="datetime-local" bind:value={departText} />
+        <input type="hidden" name="depart" value={departValue} />
+      </label>
+      <label class="block">
         <span class="label">Außentemperatur in °C</span>
         <input class="input" name="temp" type="number" min="-30" max="45" step="1" placeholder="Automatisch aus Vorhersage" value={form?.input?.temp ?? ''} />
       </label>
@@ -192,11 +269,20 @@
   </div>
 </form>
 
+{#if last && !showResult}
+  <div class="mx-auto max-w-2xl pb-28 lg:max-w-6xl lg:pt-6 lg:pb-0">
+    <LastTripCard trip={last} onreplan={replan} onused={() => {
+      last = { ...last!, legs: [] };
+      localStorage.setItem(storageKey, JSON.stringify(last));
+    }} />
+  </div>
+{/if}
+
 <div aria-live="polite">
   {#if busy}
     <Skeleton />
   {:else if result && !editing}
-    <Result {result} soc={form!.input.soc} reserve={form!.input.reserve} {startLabel} onedit={() => (editing = true)} />
+    <Result {result} soc={form!.input.soc} reserve={form!.input.reserve} {startLabel} onedit={() => (editing = true)} onshown={remember} onreplan={replan} />
   {/if}
 </div>
 

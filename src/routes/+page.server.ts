@@ -1,11 +1,11 @@
 import { fail } from '@sveltejs/kit';
 import { UserError } from '#lib/server/geocode.ts';
-import { getSettings, tariffs } from '#lib/server/settings.ts';
+import { getSettings, savedPlaces, tariffs } from '#lib/server/settings.ts';
 import { planTrip, type TripInput } from '#lib/server/trip.ts';
 
 export const load = ({ locals }) => {
   const settings = getSettings(locals.user!.id);
-  return { tariffs: tariffs(), tariffId: settings.tariffId, reserve: settings.reserveSoc };
+  return { tariffs: tariffs(), tariffId: settings.tariffId, reserve: settings.reserveSoc, places: savedPlaces(locals.user!.id) };
 };
 
 const clamp = (value: FormDataEntryValue | null, min: number, max: number, fallback: number) => {
@@ -14,7 +14,7 @@ const clamp = (value: FormDataEntryValue | null, min: number, max: number, fallb
 };
 
 export const actions = {
-  default: async ({ request, locals }) => {
+  plan: async ({ request, locals }) => {
     const data = await request.formData();
     const text = (v: FormDataEntryValue | null) => String(v ?? '').trim().slice(0, 200);
     const settings = getSettings(locals.user!.id);
@@ -36,6 +36,7 @@ export const actions = {
       target: Math.max(reserve, clamp(data.get('target'), 0, 90, reserve)),
       temp: data.get('temp') ? clamp(data.get('temp'), -30, 45, 10) : null,
       mobile: data.get('mobile') === 'on',
+      depart: data.get('depart') ? clamp(data.get('depart'), Date.now() - 86_400_000, Date.now() + 15 * 86_400_000, Date.now()) : null,
       tariffId: tariff?.id ?? 0
     };
     if (!input.start || !input.ziel) return fail(400, { input, error: 'Bitte Start und Ziel angeben.' });
