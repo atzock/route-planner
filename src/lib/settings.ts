@@ -14,8 +14,7 @@ export const FIELDS = [
   { key: 'chargeEff', label: 'Ladewirkungsgrad', unit: '0–1', value: 0.92, min: 0.7, max: 1, estimated: true, hint: '' },
   { key: 'minStationKw', label: 'Mindestleistung', unit: 'kW', value: 100, min: 50, max: 350, estimated: false, hint: '' },
   { key: 'corridorKm', label: 'Abstand zur Route', unit: 'km', value: 3, min: 0.5, max: 10, estimated: false, hint: 'höchstens, Luftlinie' },
-  { key: 'stopMinutes', label: 'Zeitverlust je Stopp', unit: 'min', value: 5, min: 0, max: 30, estimated: true, hint: 'Abfahren, Anstecken, Bezahlen' },
-  { key: 'roamingPenaltyMin', label: 'Eigene Säulen bevorzugen', unit: 'min', value: 10, min: 0, max: 60, estimated: false, hint: 'Zeitaufschlag je Roaming-Stopp' }
+  { key: 'stopMinutes', label: 'Zeitverlust je Stopp', unit: 'min', value: 5, min: 0, max: 30, estimated: true, hint: 'Abfahren, Anstecken, Bezahlen' }
 ] as const;
 
 export type NumberKey = (typeof FIELDS)[number]['key'];
