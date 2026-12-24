@@ -103,6 +103,21 @@ describe('Ladeplanung', () => {
     const result = plan(input({ ...short, targetSoc: 80 }));
     expect(result.ok && result.stops).toHaveLength(1);
   });
+  it('lädt bei festem Ladestand an jedem Stopp genau bis dorthin', () => {
+    const p = input({ profile: road(700), stations: Array.from({ length: 13 }, (_, i) => station(50 * (i + 1))), chargeToSoc: 90 });
+    const result = plan(p);
+    expect(result.ok && result.stops.every((s) => s.departSoc === 90)).toBe(true);
+    for (const soc of replay(p, result)) expect(soc).toBeGreaterThanOrEqual(15);
+    // 90 % bis 15 % reichen für rund 217 km: 700 km gehen mit drei Stopps, nicht mit zwei.
+    expect(result.ok && result.stops).toHaveLength(3);
+  });
+  it('nimmt für einen Stopp weniger auch längeres Laden in Kauf', () => {
+    const base = { profile: road(560), stations: Array.from({ length: 11 }, (_, i) => station(50 * (i + 1))), stopSeconds: 0 };
+    const fastest = plan(input(base));
+    const fewest = plan(input({ ...base, chargeToSoc: 90 }));
+    expect(fastest.ok && fewest.ok && fewest.stops.length <= fastest.stops.length).toBe(true);
+    expect(fewest.ok && fewest.stops).toHaveLength(2);
+  });
   it('plant ohne Stopp, wenn der Akku reicht', () => {
     const result = plan(input({ profile: road(100), stations: [station(50)] }));
     expect(result.ok && result.stops).toEqual([]);

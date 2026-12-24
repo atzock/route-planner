@@ -19,6 +19,8 @@ export type PlanInput = {
   reserveSoc: number;
   /** Mindeststand am Ziel, nie unter der Reserve. */
   targetSoc?: number;
+  /** Fester Ladestand an jedem Stopp. Dann zählt zuerst die Zahl der Stopps, danach die Zeit. */
+  chargeToSoc?: number;
   stopSeconds: number;
   roamingPenaltySeconds: number;
   coldFactor: number;
@@ -40,10 +42,13 @@ const detourKm = (offset: number) => offset * 1.3;
 const DETOUR_KWH_PER_KM = 0.18;
 const DETOUR_KMH = 40;
 const MIN_CHARGE = 5;
+// Wiegt jede Zeitersparnis auf: ein Stopp weniger ist immer besser.
+const STOP_PRIORITY = 1e7;
 
 /**
  * Kürzeste Gesamtzeit per dynamischer Programmierung über (Säule, Akkustand in ganzen Prozent).
  * Die Fahrzeit entlang der Route ist immer gleich, verglichen werden Laden, Stopps und Umwege.
+ * Mit chargeToSoc wird immer genau bis dorthin geladen und die Zahl der Stopps minimiert.
  * Ankunftswerte werden abgerundet, die Reserve gilt auf der ganzen Strecke.
  */
 export function plan(input: PlanInput): Plan {
@@ -75,7 +80,9 @@ export function plan(input: PlanInput): Plan {
       const station = input.stations[node.station];
       let table = tables.get(station.kw);
       if (!table) tables.set(station.kw, (table = chargeTable(curve, capacityKwh, station.kw, input.coldFactor)));
-      const extra = input.stopSeconds + (station.own ? 0 : input.roamingPenaltySeconds);
+      const fixed = input.chargeToSoc;
+      const extra =
+        input.stopSeconds + (station.own ? 0 : input.roamingPenaltySeconds) + (fixed === undefined ? 0 : STOP_PRIORITY);
       let best = Infinity;
       let bestArr = -1;
       for (let dep = MIN_CHARGE; dep <= 100; dep++) {
@@ -84,7 +91,7 @@ export function plan(input: PlanInput): Plan {
           best = arrive[i][a] - table[a];
           bestArr = a;
         }
-        if (bestArr >= 0) {
+        if (bestArr >= 0 && (fixed === undefined || dep === fixed)) {
           depart[dep] = best + table[dep] + extra;
           arrivedWith[dep] = bestArr;
         }

@@ -70,7 +70,7 @@
               {#each data.tariffs as t}<option value={t.id}>{t.name}</option>{/each}
             </select>
           </label>
-          {#each pick('reserveSoc') as f}{@render number(f.key, f.label, data.settings[f.key], f.unit, f.hint)}{/each}
+          {#each pick('reserveSoc', 'chargeToSoc') as f}{@render number(f.key, f.label, data.settings[f.key], f.unit, f.hint)}{/each}
         </div>
       </div>
       {@render card('Fahrzeug', vehicle)}

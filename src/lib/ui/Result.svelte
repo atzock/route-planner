@@ -13,7 +13,12 @@
     startLabel: string;
     onedit: () => void;
   };
-  let { result, soc, reserve, startLabel, onedit }: Props = $props();
+  let { result: planned, soc, reserve, startLabel, onedit }: Props = $props();
+
+  // Der Vorschlag ersetzt auf Wunsch Stopps, Summen und Links; die Route bleibt gleich.
+  let useSuggestion = $state(false);
+  const result = $derived(useSuggestion && planned.alternative ? { ...planned, ...planned.alternative } : planned);
+  const gain = $derived(planned.alternative ? planned.totalS - planned.alternative.totalS : 0);
 
   const rows = $derived(timeline(soc, result.arriveSoc, result.km, result.stops, result.vias));
   const markers = $derived.by(() => {
@@ -62,8 +67,20 @@
     </dl>
     <p class="mt-2 px-1 text-[13px] text-muted dark:text-muted-night">
       {num(result.km)} km · {duration(result.driveS)} Fahren · {result.stops.length}
-      {result.stops.length === 1 ? 'Stopp' : 'Stopps'} · Tarif {result.tariff}
+      {result.stops.length === 1 ? 'Stopp' : 'Stopps'} · Tarif {result.tariff}{result.stops.length ? ` · Laden bis ${result.chargeTo} %` : ''}
     </p>
+    {#if planned.alternative}
+      <div class="card mt-3 !border-accent/50 !bg-accent/10">
+        <h2 class="font-semibold">{useSuggestion ? 'Vorschlag übernommen' : 'Vorschlag'}: nur bis {planned.alternative.chargeTo} % laden</h2>
+        <p class="mt-1 text-sm">
+          {gain < 3600 ? `${Math.round(gain / 60)} min` : duration(gain)} schneller bei gleich vielen Stopps{planned.cost - planned.alternative.cost >= 0.5 ? ` und ${euro(planned.cost - planned.alternative.cost)} günstiger` : ''}.
+          Schont auch den Akku.
+        </p>
+        <button type="button" class="btn-quiet -ml-3" onclick={() => (useSuggestion = !useSuggestion)}>
+          {useSuggestion ? `Zurück zu ${planned.chargeTo} %` : 'Übernehmen'}
+        </button>
+      </div>
+    {/if}
   </section>
 
   <div class="action-bar lg:static lg:mt-3 lg:border-0 lg:p-0">
@@ -135,6 +152,6 @@
 </div>
 
   <div class="hidden lg:sticky lg:top-16 lg:block">
-    <RouteMap line={result.line} {markers} />
+    {#key useSuggestion}<RouteMap line={result.line} {markers} />{/key}
   </div>
 </div>

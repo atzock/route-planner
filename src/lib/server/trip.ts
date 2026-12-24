@@ -60,7 +60,7 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
     ownMatch: tariff.own_match,
     blocked: settings.blockedOperators
   });
-  const result = plan({
+  const base = {
     profile: p,
     stations: near,
     curve: parseCurve(settings.curve) ?? parseCurve(DEFAULT_CURVE)!,
@@ -71,46 +71,75 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
     stopSeconds: settings.stopMinutes * 60,
     roamingPenaltySeconds: settings.roamingPenaltyMin * 60,
     coldFactor: coldChargeFactor(meanTemp)
-  });
+  };
+  const chargeTo = Math.round(settings.chargeToSoc);
+  const result = plan({ ...base, chargeToSoc: chargeTo });
   if (!result.ok)
     throw new UserError(
-      `Keine gültige Route mit ${input.reserve} % Reserve und ${input.target} % am Ziel möglich. Erreichbar sind höchstens rund ${Math.round(result.reachedKm)} von ${Math.round(total)} km. ` +
+      `Keine gültige Route mit ${input.reserve} % Reserve, ${input.target} % am Ziel und Laden bis ${chargeTo} % möglich. Erreichbar sind höchstens rund ${Math.round(result.reachedKm)} von ${Math.round(total)} km. ` +
         'Mit mehr Start-Akku, weniger Reserve oder Akku am Ziel, geringerer Mindestleistung oder größerem Abstand zur Route erneut versuchen.'
     );
 
-  const stops = result.stops.map((stop) => {
-    const s = near[stop.station];
-    const kwh = (((stop.departSoc - stop.arriveSoc) / 100) * settings.capacityKwh) / settings.chargeEff;
-    return {
-      name: s.name,
-      operator: s.operator,
-      address: s.address,
-      kw: s.kw,
-      points: s.points,
-      own: s.own,
-      km: p.km[s.at],
-      arriveSoc: stop.arriveSoc,
-      departSoc: stop.departSoc,
-      chargeSeconds: stop.chargeSeconds,
-      kwh,
-      cost: kwh * (s.own ? tariff.price_own : tariff.price_roaming),
-      lat: s.lat,
-      lon: s.lon,
-      coord: `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`
-    };
-  });
-
-  // Zwischenziele und Ladestopps in Fahrtreihenfolge für Google Maps.
   const coord = (i: number) => `${places[i].lat.toFixed(6)},${places[i].lon.toFixed(6)}`;
   const viaKm = input.via.map((_, i) => {
     const index = route.wayPoints[i + 1];
     const lengthM = route.steps.reduce((sum, s) => sum + (s.way_points[1] <= index ? s.distance : 0), 0);
     return { km: lengthM / 1000, coord: coord(i + 1) };
   });
-  const middle = [...viaKm, ...stops].sort((a, b) => a.km - b.km).map((x) => x.coord);
-  const links = mapsLinks([coord(0), ...middle, coord(places.length - 1)], input.mobile ? 3 : 9);
 
-  const chargeS = stops.reduce((sum, s) => sum + s.chargeSeconds, 0);
+  // Aus einem Planungsergebnis die Angaben für die Anzeige bauen.
+  const variant = (result: Extract<ReturnType<typeof plan>, { ok: true }>, chargeTo: number) => {
+    const stops = result.stops.map((stop) => {
+      const s = near[stop.station];
+      const kwh = (((stop.departSoc - stop.arriveSoc) / 100) * settings.capacityKwh) / settings.chargeEff;
+      return {
+        name: s.name,
+        operator: s.operator,
+        address: s.address,
+        kw: s.kw,
+        points: s.points,
+        own: s.own,
+        km: p.km[s.at],
+        arriveSoc: stop.arriveSoc,
+        departSoc: stop.departSoc,
+        chargeSeconds: stop.chargeSeconds,
+        kwh,
+        cost: kwh * (s.own ? tariff.price_own : tariff.price_roaming),
+        lat: s.lat,
+        lon: s.lon,
+        coord: `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`
+      };
+    });
+
+    // Zwischenziele und Ladestopps in Fahrtreihenfolge für Google Maps.
+    const middle = [...viaKm, ...stops].sort((a, b) => a.km - b.km).map((x) => x.coord);
+    const links = mapsLinks([coord(0), ...middle, coord(places.length - 1)], input.mobile ? 3 : 9);
+    const chargeS = stops.reduce((sum, s) => sum + s.chargeSeconds, 0);
+    return {
+      chargeTo,
+      stops,
+      links,
+      km: total + result.detourKm,
+      driveS: result.driveSeconds,
+      chargeS,
+      totalS: result.driveSeconds + chargeS + stops.length * settings.stopMinutes * 60,
+      cost: stops.reduce((sum, s) => sum + s.cost, 0),
+      arriveSoc: result.arriveSoc
+    };
+  };
+  const main = variant(result, chargeTo);
+
+  // Besserer Vorschlag: bis zu einem niedrigeren Stand laden, wenn das gleich viele Stopps und spürbar weniger Zeit braucht.
+  let alternative: typeof main | null = null;
+  if (main.stops.length) {
+    for (let level = chargeTo - 5; level >= 60; level -= 5) {
+      const other = plan({ ...base, chargeToSoc: level });
+      if (!other.ok || other.stops.length !== main.stops.length) continue;
+      const found = variant(other, level);
+      if (found.totalS <= main.totalS - 5 * 60 && found.totalS < (alternative?.totalS ?? Infinity)) alternative = found;
+    }
+  }
+
   return {
     places: places.map((x) => x.label),
     vias: viaKm.map((v, i) => ({ label: places[i + 1].label, km: v.km, lat: places[i + 1].lat, lon: places[i + 1].lon })),
@@ -120,14 +149,8 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
       ...chunks.map((c) => [c.lat, c.lon])
     ] as [number, number][],
     tariff: tariff.name,
-    stops,
-    links,
-    km: total + result.detourKm,
-    driveS: result.driveSeconds,
-    chargeS,
-    totalS: result.driveSeconds + chargeS + stops.length * settings.stopMinutes * 60,
-    cost: stops.reduce((sum, s) => sum + s.cost, 0),
-    arriveSoc: result.arriveSoc,
+    ...main,
+    alternative,
     consumption: (p.kwh[p.kwh.length - 1] / total) * 100,
     temp: meanTemp,
     tempSource: input.temp !== null ? 'vorgegeben' : fetched ? 'Vorhersage' : 'Annahme, Wetterdienst nicht erreichbar'
