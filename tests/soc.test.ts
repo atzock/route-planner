@@ -92,6 +92,17 @@ describe('Ladeplanung', () => {
     for (const soc of replay(p, result)) expect(soc).toBeGreaterThanOrEqual(15);
     expect(result.ok && result.arriveSoc).toBeGreaterThanOrEqual(15);
   });
+  it('kommt mit dem gewünschten Rest am Ziel an', () => {
+    const p = input({ stations, targetSoc: 50 });
+    const result = plan(p);
+    expect(replay(p, result).at(-1)).toBeGreaterThanOrEqual(50);
+    expect(result.ok && result.arriveSoc).toBeGreaterThanOrEqual(50);
+  });
+  it('plant für den Zielwert einen Stopp, der sonst unnötig wäre', () => {
+    const short = { profile: road(100), stations: [station(50)] };
+    const result = plan(input({ ...short, targetSoc: 80 }));
+    expect(result.ok && result.stops).toHaveLength(1);
+  });
   it('plant ohne Stopp, wenn der Akku reicht', () => {
     const result = plan(input({ profile: road(100), stations: [station(50)] }));
     expect(result.ok && result.stops).toEqual([]);

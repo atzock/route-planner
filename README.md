@@ -32,6 +32,7 @@ Es gibt keine Registrierung. Login: höchstens 10 Versuche je Adresse und 20 je 
 - **Verbrauch:** je 500 m aus Luft- und Rollwiderstand, Höhenunterschied (mit Rekuperation), Heizung/Klima und
   Tempo aus dem Routing. Temperatur laut Vorhersage oder von Hand.
 - **Laden:** Ladekurve, begrenzt durch die Leistung der Säule, langsamer bei Kälte.
+- **Am Ziel:** Ein eigener Mindeststand ist einstellbar (nie unter der Reserve).
 - **Optimierung:** dynamische Programmierung über Säulen und Akkustand (ganze Prozent, abgerundet).
   Minimiert Fahr- und Ladezeit plus Zeitverlust je Stopp. Die Reserve gilt auf der ganzen Strecke.
 - **Eigene Säulen** werden über einen wählbaren Zeitaufschlag für Roaming-Stopps bevorzugt.

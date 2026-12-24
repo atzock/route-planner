@@ -17,6 +17,8 @@ export type PlanInput = {
   capacityKwh: number;
   startSoc: number;
   reserveSoc: number;
+  /** Mindeststand am Ziel, nie unter der Reserve. */
+  targetSoc?: number;
   stopSeconds: number;
   roamingPenaltySeconds: number;
   coldFactor: number;
@@ -103,7 +105,7 @@ export function plan(input: PlanInput): Plan {
       for (let dep = 0; dep <= 100; dep++) {
         if (!Number.isFinite(depart[dep]) || dep - worst < reserveSoc) continue;
         const s = Math.min(100, Math.floor(dep - need));
-        if (s < reserveSoc) continue;
+        if (s < (j === nodes.length - 1 ? Math.max(reserveSoc, input.targetSoc ?? 0) : reserveSoc)) continue;
         const cost = depart[dep] + detourSeconds;
         if (cost < arrive[j][s]) {
           arrive[j][s] = cost;

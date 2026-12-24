@@ -1,57 +1,95 @@
 <script lang="ts">
   import { FIELDS } from '#lib/settings.ts';
+  import Icon from '#lib/ui/Icon.svelte';
 
   let { data, form } = $props();
   const empty = { id: 0, name: '', own_match: '', price_own: 0.5, price_roaming: 0.7, monthly_fee: 0 };
   const rows = $derived([...data.tariffs, empty]);
+  const basic = ['capacityKwh', 'maxSpeedKmh', 'minStationKw', 'corridorKm', 'roamingPenaltyMin', 'factor'];
+  const groups = [
+    { title: 'Planung', fields: FIELDS.filter((f) => basic.includes(f.key)) },
+    { title: 'Verbrauchs- und Lademodell', fields: FIELDS.filter((f) => !basic.includes(f.key)) }
+  ];
 </script>
 
 {#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
-{#if form?.saved}<p class="rounded-xl bg-emerald-100 p-3 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200">Gespeichert.</p>{/if}
+{#if form?.saved}<p class="success" role="status">Gespeichert.</p>{/if}
 
-<form method="POST" action="?/vehicle" class="card space-y-3">
-  <h2 class="font-semibold">VW ID.3 Neo Life und Planung</h2>
-  <label class="block">Mein Ladevertrag
-    <select class="input" name="tariffId" value={data.settings.tariffId}>
-      {#each data.tariffs as t}<option value={t.id}>{t.name}</option>{/each}
-    </select>
+{#snippet row(label: string, name: string, value: string | number, estimated = false, numeric = true)}
+  <label class="flex items-center justify-between gap-3 py-2.5">
+    <span class="min-w-0 text-[15px]">
+      {label}
+      {#if estimated}<span class="ml-1 text-xs whitespace-nowrap text-amber-600">geschätzt</span>{/if}
+    </span>
+    <input class="input !w-28 shrink-0 !py-2 text-right tabular-nums" {name} {value} inputmode={numeric ? 'decimal' : 'text'} required />
   </label>
-  {#each FIELDS as field}
-    <label class="block">{field.label}
-      {#if field.estimated}<span class="text-xs text-amber-600">geschätzt</span>{/if}
-      <input class="input" name={field.key} inputmode="decimal" value={data.settings[field.key]} required />
+{/snippet}
+
+<div class="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+<form method="POST" action="?/vehicle" class="space-y-4">
+  <section class="card">
+    <label class="block">
+      <span class="label">Mein Ladevertrag</span>
+      <select class="input select" name="tariffId" value={data.settings.tariffId}>
+        {#each data.tariffs as t}<option value={t.id}>{t.name}</option>{/each}
+      </select>
     </label>
+  </section>
+
+  {#each groups as group}
+    <div>
+      <h2 class="group-title">{group.title}</h2>
+      <section class="card divide-y divide-neutral-100 !py-2 dark:divide-neutral-800">
+        {#each group.fields as field}
+          {@render row(field.label, field.key, data.settings[field.key], field.estimated)}
+        {/each}
+      </section>
+    </div>
   {/each}
-  <label class="block">Ladekurve, Akkustand:kW <span class="text-xs text-amber-600">geschätzt</span>
-    <textarea class="input" name="curve" rows="3" value={data.settings.curve}></textarea>
-  </label>
-  <label class="block">Gesperrte Betreiber (ein Name oder Teil davon je Zeile)
-    <textarea class="input" name="blockedOperators" rows="3" value={data.settings.blockedOperators}></textarea>
-  </label>
-  <p class="text-xs text-slate-500">
-    Herstellerangaben: 58 kWh nutzbar, WLTP 13,9 kWh/100 km, max. 105 kW, 10–80 % in ca. 26 min.
-  </p>
+
+  <section class="card space-y-4">
+    <label class="block">
+      <span class="label">Ladekurve, Akkustand:kW <span class="text-amber-600">geschätzt</span></span>
+      <textarea class="input" name="curve" rows="3" value={data.settings.curve}></textarea>
+    </label>
+    <label class="block">
+      <span class="label">Gesperrte Betreiber, einer je Zeile</span>
+      <textarea class="input" name="blockedOperators" rows="3" value={data.settings.blockedOperators}></textarea>
+    </label>
+    <p class="text-[13px] text-neutral-500">ID.3 Neo laut Hersteller: 58 kWh nutzbar, WLTP 13,9 kWh/100 km, max. 105 kW, 10–80 % in ca. 26 min.</p>
+  </section>
+
   <button class="btn">Speichern</button>
-  <button class="btn-light" formaction="?/reset" formnovalidate>Auf Standardwerte zurücksetzen</button>
+  <div class="text-center"><button class="btn-quiet" formaction="?/reset" formnovalidate>Auf Standardwerte zurücksetzen</button></div>
 </form>
 
-<h2 class="font-semibold">Tarife (Preise in € je kWh)</h2>
-{#each rows as t (t.id)}
-  <details class="card">
-    <summary>{t.id ? t.name : '+ Neuer Tarif'}</summary>
-    <form method="POST" action="?/tariff" class="mt-2 space-y-2">
-      <input type="hidden" name="id" value={t.id} />
-      <label class="block">Name<input class="input" name="name" value={t.name} required /></label>
-      <label class="block">Eigene Säulen: Betreiber enthält<input class="input" name="own_match" value={t.own_match} required /></label>
-      <label class="block">Eigene Säulen (€/kWh)<input class="input" name="price_own" inputmode="decimal" value={t.price_own} required /></label>
-      <label class="block">Roaming (€/kWh)<input class="input" name="price_roaming" inputmode="decimal" value={t.price_roaming} required /></label>
-      <label class="block">Grundgebühr (€/Monat)<input class="input" name="monthly_fee" inputmode="decimal" value={t.monthly_fee} required /></label>
-      <button class="btn">Speichern</button>
-      {#if t.id}<button class="btn-light" name="delete" value="1">Löschen</button>{/if}
-    </form>
-  </details>
-{/each}
+<div class="space-y-4">
+<div>
+  <h2 class="group-title">Tarife, Preise in € je kWh</h2>
+  <div class="card divide-y divide-neutral-100 !py-1 dark:divide-neutral-800">
+    {#each rows as t (t.id)}
+      <details class="group">
+        <summary class="flex list-none items-center justify-between py-3.5 [&::-webkit-details-marker]:hidden">
+          <span class={t.id ? 'font-medium' : 'font-medium text-emerald-700 dark:text-emerald-400'}>{t.id ? t.name : 'Neuer Tarif'}</span>
+          <Icon name="chevron" class="size-4 text-neutral-400 transition-transform group-open:rotate-90" />
+        </summary>
+        <form method="POST" action="?/tariff" class="pb-4">
+          <input type="hidden" name="id" value={t.id} />
+          {@render row('Name', 'name', t.name, false, false)}
+          {@render row('Eigene Säulen: Betreiber enthält', 'own_match', t.own_match, false, false)}
+          {@render row('Eigene Säulen (€/kWh)', 'price_own', t.price_own)}
+          {@render row('Roaming (€/kWh)', 'price_roaming', t.price_roaming)}
+          {@render row('Grundgebühr (€/Monat)', 'monthly_fee', t.monthly_fee)}
+          <button class="btn mt-2">Tarif speichern</button>
+          {#if t.id}<div class="mt-1 text-center"><button class="btn-quiet !text-red-600" name="delete" value="1">Tarif löschen</button></div>{/if}
+        </form>
+      </details>
+    {/each}
+  </div>
+</div>
 
-<p class="text-xs text-slate-500">
-  Ladesäulenregister: {data.stations} Schnellladestandorte{data.imported ? `, importiert am ${data.imported}` : ''}.
+<p class="px-4 text-[13px] text-neutral-500">
+  Ladesäulenregister: {data.stations.toLocaleString('de-DE')} Schnellladestandorte{data.imported ? `, importiert am ${data.imported}` : ''}.
 </p>
+</div>
+</div>

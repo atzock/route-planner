@@ -20,12 +20,14 @@ export const actions = {
     const settings = getSettings(locals.user!.id);
     const all = tariffs();
     const tariff = all.find((t) => t.id === Number(data.get('tariff'))) ?? all.find((t) => t.id === settings.tariffId) ?? all[0];
+    const reserve = clamp(data.get('reserve'), 0, 80, 15);
     const input: TripInput & { tariffId: number } = {
       start: text(data.get('start')),
       ziel: text(data.get('ziel')),
       via: data.getAll('via').map(text).filter(Boolean).slice(0, 5),
       soc: clamp(data.get('soc'), 0, 100, 80),
-      reserve: clamp(data.get('reserve'), 0, 80, 15),
+      reserve,
+      target: Math.max(reserve, clamp(data.get('target'), 0, 90, reserve)),
       temp: data.get('temp') ? clamp(data.get('temp'), -30, 45, 10) : null,
       mobile: data.get('mobile') === 'on',
       tariffId: tariff?.id ?? 0

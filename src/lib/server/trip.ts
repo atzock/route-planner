@@ -16,6 +16,7 @@ export type TripInput = {
   via: string[];
   soc: number;
   reserve: number;
+  target: number;
   temp: number | null;
   mobile: boolean;
 };
@@ -60,14 +61,15 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
     capacityKwh: settings.capacityKwh,
     startSoc: input.soc,
     reserveSoc: input.reserve,
+    targetSoc: input.target,
     stopSeconds: settings.stopMinutes * 60,
     roamingPenaltySeconds: settings.roamingPenaltyMin * 60,
     coldFactor: coldChargeFactor(meanTemp)
   });
   if (!result.ok)
     throw new UserError(
-      `Keine gültige Route mit ${input.reserve} % Reserve möglich. Erreichbar sind höchstens rund ${Math.round(result.reachedKm)} von ${Math.round(total)} km. ` +
-        'Mit mehr Start-Akku, weniger Reserve, geringerer Mindestleistung oder größerem Abstand zur Route erneut versuchen.'
+      `Keine gültige Route mit ${input.reserve} % Reserve und ${input.target} % am Ziel möglich. Erreichbar sind höchstens rund ${Math.round(result.reachedKm)} von ${Math.round(total)} km. ` +
+        'Mit mehr Start-Akku, weniger Reserve oder Akku am Ziel, geringerer Mindestleistung oder größerem Abstand zur Route erneut versuchen.'
     );
 
   const stops = result.stops.map((stop) => {
