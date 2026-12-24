@@ -1,6 +1,7 @@
 /** Fahrzeug- und Planungswerte. estimated = Schätzwert ohne Herstellerangabe. */
 export const FIELDS = [
   { key: 'reserveSoc', label: 'Standard-Reserve', unit: '%', value: 15, min: 0, max: 50, estimated: false, hint: 'Vorauswahl auf der Planungsseite' },
+  { key: 'chargeToSoc', label: 'An jedem Stopp laden bis', unit: '%', value: 90, min: 50, max: 100, estimated: false, hint: 'Weniger Stopps gehen vor kürzerer Zeit' },
   { key: 'capacityKwh', label: 'Nutzbare Batterie', unit: 'kWh', value: 58, min: 10, max: 150, estimated: false, hint: '' },
   { key: 'massKg', label: 'Gewicht mit Insassen', unit: 'kg', value: 1850, min: 800, max: 3500, estimated: true, hint: '' },
   { key: 'cdA', label: 'Luftwiderstand', unit: 'm²', value: 0.62, min: 0.3, max: 1.5, estimated: true, hint: 'cW-Wert × Stirnfläche' },
