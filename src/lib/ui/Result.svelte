@@ -4,7 +4,7 @@
   import { duration } from '#lib/format.ts';
   import type { planTrip } from '#lib/server/trip.ts';
   import { legParts, timeline, type Leg } from '#lib/timeline.ts';
-  import { splitAddress } from '#lib/town.ts';
+  import { splitAddress, splitLabel } from '#lib/town.ts';
   import Icon from '#lib/ui/Icon.svelte';
   import RouteMap from '#lib/ui/RouteMap.svelte';
 
@@ -132,10 +132,9 @@
     {#if result.links.length === 1}
       <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer" onclick={addTrip}><Icon name="map" />In Google Maps öffnen</a>
     {:else}
-      <p class="mb-2 text-center text-sm font-medium">In Google Maps öffnen</p>
       <div class="mx-auto flex max-w-2xl flex-wrap gap-2 lg:max-w-none">
         {#each result.links as link, i}
-          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer" onclick={addTrip}><Icon name="map" />Teil {i + 1}</a>
+          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer" onclick={addTrip}><Icon name="map" />Maps {i + 1}/{result.links.length}</a>
         {/each}
       </div>
     {/if}
@@ -156,13 +155,16 @@
 
         <div class="min-w-0 grow" style={leg ? `min-height:${height(leg.km)}px` : undefined}>
           {#if point.kind === 'start'}
-            <p class="font-semibold">{startLabel}</p>
+            {@const from = splitLabel(startLabel)}
+            <p class="font-semibold">{from.title}</p>
             <p class="text-sm text-muted dark:text-muted-night">Abfahrt {clock(0)} mit <strong>{soc} %</strong></p>
           {:else if point.kind === 'via'}
-            <p class="font-medium">{point.label}</p>
+            <p class="font-medium">{splitLabel(point.label).title}</p>
             <p class="text-sm text-muted dark:text-muted-night">Zwischenziel</p>
           {:else if point.kind === 'end'}
-            <p class="font-semibold">{result.places.at(-1)}</p>
+            {@const to = splitLabel(result.places.at(-1) ?? '')}
+            <p class="font-semibold">{to.title}</p>
+            {#if to.detail}<p class="text-[13px] text-muted dark:text-muted-night">{to.detail}</p>{/if}
             <p class="text-sm text-muted dark:text-muted-night">Ankunft um <strong>{clock(result.totalS)}</strong> mit <strong>{result.arriveSoc} %</strong></p>
           {:else}
             {@const stop = point.stop}
@@ -187,7 +189,7 @@
               {#if stop.backup}
                 {@const spare = splitAddress(stop.backup.address)}
                 <details class="mt-2 border-t border-line pt-1 dark:border-line-night">
-                  <summary class="flex min-h-12 items-center text-sm font-medium text-accent-strong dark:text-accent">Falls belegt oder defekt</summary>
+                  <summary class="flex min-h-10 items-center text-sm font-medium text-accent-strong dark:text-accent">Falls belegt oder defekt</summary>
                   <p class="font-medium">{spare.town}</p>
                   <p class="text-sm text-muted dark:text-muted-night">{spare.street} · {stop.backup.name}</p>
                   <p class="mt-1 text-[13px] text-muted dark:text-muted-night">
