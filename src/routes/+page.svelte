@@ -7,9 +7,7 @@
   import Result from '#lib/ui/Result.svelte';
   import Skeleton from '#lib/ui/Skeleton.svelte';
   import PlaceInput from '#lib/ui/PlaceInput.svelte';
-  import LastTripCard from '#lib/ui/LastTripCard.svelte';
-  import { legs, type LastTrip } from '#lib/lasttrip.ts';
-  import { splitAddress } from '#lib/town.ts';
+  import type { LastTrip } from '#lib/lasttrip.ts';
 
   let { form, data } = $props();
   const initial = untrack(() => form?.input);
@@ -56,16 +54,10 @@
     }
   }
 
-  // Merkt sich, was gerade angezeigt wird (auch nach „Vorschlag übernehmen“).
-  function remember(shown: NonNullable<typeof result>) {
+  // Für „Ab hier neu planen“, auch nachdem die Seite neu geladen wurde.
+  function remember() {
     const input = form!.input;
-    last = {
-      ziel: input.ziel,
-      zielPos: input.zielPos,
-      via: input.via.map((text, i) => ({ text, pos: input.viaPos[i] ?? '' })),
-      factor: shown.factor,
-      legs: legs(input.soc, shown.stops.map((s) => ({ ...s, town: splitAddress(s.address).town })), shown.arriveSoc)
-    };
+    last = { ziel: input.ziel, zielPos: input.zielPos, via: input.via.map((text, i) => ({ text, pos: input.viaPos[i] ?? '' })) };
     try {
       localStorage.setItem(storageKey, JSON.stringify(last));
     } catch {
@@ -271,10 +263,7 @@
 
 {#if last && !showResult}
   <div class="mx-auto max-w-2xl pb-28 lg:max-w-6xl lg:pt-6 lg:pb-0">
-    <LastTripCard trip={last} onreplan={replan} onused={() => {
-      last = { ...last!, legs: [] };
-      localStorage.setItem(storageKey, JSON.stringify(last));
-    }} />
+    <button type="button" class="chip w-full" onclick={replan}>Letzte Fahrt nach {last.ziel.split(',')[0]}: ab hier neu planen</button>
   </div>
 {/if}
 

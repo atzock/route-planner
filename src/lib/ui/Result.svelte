@@ -1,5 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
+  import { tripLegs } from '#lib/trips.ts';
   import { duration } from '#lib/format.ts';
   import type { planTrip } from '#lib/server/trip.ts';
   import { legParts, timeline, type Leg } from '#lib/timeline.ts';
@@ -13,7 +14,7 @@
     reserve: number;
     startLabel: string;
     onedit: () => void;
-    onshown: (shown: Awaited<ReturnType<typeof planTrip>>) => void;
+    onshown: () => void;
     onreplan: () => void;
   };
   let { result: planned, soc, reserve, startLabel, onedit, onshown, onreplan }: Props = $props();
@@ -23,10 +24,32 @@
   const result = $derived(useSuggestion && planned.alternative ? { ...planned, ...planned.alternative } : planned);
   const gain = $derived(planned.alternative ? planned.totalS - planned.alternative.totalS : 0);
 
-  $effect(() => {
-    const shown = result;
-    untrack(() => onshown(shown));
-  });
+  $effect(() => untrack(onshown));
+
+  // Die angezeigte Planung unter „Fahrten“ ablegen. Dieselbe Planung wird nur einmal angelegt.
+  let added = $state('');
+  async function addTrip() {
+    const short = (label: string) => label.split(',')[0];
+    try {
+      const res = await fetch('/fahrten/merken', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        // Läuft auch weiter, wenn gleich danach Google Maps aufgeht.
+        keepalive: true,
+        body: JSON.stringify({
+          id: result.departAt + (useSuggestion ? 1 : 0),
+          title: `${short(startLabel)} → ${short(result.places[result.places.length - 1])}`,
+          factor: result.factor,
+          chargeFactor: result.chargeFactor,
+          coldFactor: result.coldFactor,
+          legs: tripLegs(soc, result.stops.map((s) => ({ ...s, town: splitAddress(s.address).town })), result.arriveSoc, result.km)
+        })
+      });
+      added = res.ok ? 'Unter „Fahrten“ gespeichert.' : 'Konnte nicht gespeichert werden.';
+    } catch {
+      added = 'Konnte nicht gespeichert werden.';
+    }
+  }
   const clock = (afterS: number) =>
     new Date(result.departAt + afterS * 1000).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
 
@@ -107,12 +130,12 @@
 
   <div class="action-bar lg:static lg:mt-3 lg:border-0 lg:p-0">
     {#if result.links.length === 1}
-      <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer"><Icon name="map" />In Google Maps öffnen</a>
+      <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer" onclick={addTrip}><Icon name="map" />In Google Maps öffnen</a>
     {:else}
       <p class="mb-2 text-center text-sm font-medium">In Google Maps öffnen</p>
       <div class="mx-auto flex max-w-2xl flex-wrap gap-2 lg:max-w-none">
         {#each result.links as link, i}
-          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer"><Icon name="map" />Teil {i + 1}</a>
+          <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer" onclick={addTrip}><Icon name="map" />Teil {i + 1}</a>
         {/each}
       </div>
     {/if}
@@ -182,6 +205,8 @@
   </ol>
 
   <button type="button" class="chip mt-4 w-full" onclick={onreplan}>Unterwegs? Ab hier neu planen</button>
+  <button type="button" class="chip mt-2 w-full" onclick={addTrip}>Zu Fahrten hinzufügen</button>
+  {#if added}<p class="mt-2 text-center text-sm" role="status">{added}</p>{/if}
   <p class="mt-4 px-1 text-[13px] text-muted dark:text-muted-night">
   Geschätzt: {num(result.consumption, 1)} kWh/100 km bei {num(result.temp)} °C ({result.tempSource}). Kosten nur für die
   Ladestopps. Ob eine Roaming-Säule mit deinem Vertrag funktioniert und was sie kostet, zeigt nur die App des Anbieters.

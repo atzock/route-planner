@@ -9,7 +9,7 @@
   const empty = { id: 0, name: '', own_match: '', price_own: 0.5, price_roaming: 0.7, monthly_fee: 0 };
   const rows = $derived([...data.tariffs, empty]);
   const pick = (...keys: NumberKey[]) => keys.map((key) => FIELDS.find((f) => f.key === key)!);
-  const vehicle = pick('capacityKwh', 'maxSpeedKmh', 'factor');
+  const vehicle = pick('capacityKwh', 'maxSpeedKmh', 'factor', 'chargeTimeFactor');
   const stops = pick('minStationKw', 'corridorKm', 'stopMinutes');
   const expert = pick('massKg', 'cdA', 'crr', 'driveEff', 'recupEff', 'auxKw', 'chargeEff');
   const cent = (euro: number) => `${Math.round(euro * 100)} ct`;
@@ -86,6 +86,9 @@
         </div>
       </div>
       {@render card('Fahrzeug', vehicle)}
+      <p class="px-1 text-[13px] text-muted dark:text-muted-night">
+        Beide Korrekturen berechnet die App aus deinen Einträgen unter <a class="underline" href="/fahrten">Fahrten</a> und überschreibt sie dann.
+      </p>
       <p class="px-1 text-[13px] text-muted dark:text-muted-night">
         ID.3 Neo laut Hersteller: 58 kWh nutzbar, WLTP 13,9 kWh/100 km, max. 105 kW, 10–80 % in ca. 26 min.
       </p>

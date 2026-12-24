@@ -10,6 +10,7 @@ export const FIELDS = [
   { key: 'recupEff', label: 'Wirkungsgrad Rekuperation', unit: '0–1', value: 0.65, min: 0, max: 0.9, estimated: true, hint: '' },
   { key: 'auxKw', label: 'Nebenverbraucher', unit: 'kW', value: 0.4, min: 0, max: 5, estimated: true, hint: 'ohne Heizung' },
   { key: 'factor', label: 'Verbrauchskorrektur', unit: '×', value: 1, min: 0.6, max: 1.8, estimated: true, hint: '1,1 = 10 % mehr Verbrauch als berechnet' },
+  { key: 'chargeTimeFactor', label: 'Ladezeitkorrektur', unit: '×', value: 1, min: 0.6, max: 2, estimated: true, hint: '1,1 = Laden dauert 10 % länger' },
   { key: 'maxSpeedKmh', label: 'Maximales Reisetempo', unit: 'km/h', value: 130, min: 60, max: 160, estimated: false, hint: '' },
   { key: 'chargeEff', label: 'Ladewirkungsgrad', unit: '0–1', value: 0.92, min: 0.7, max: 1, estimated: true, hint: '' },
   { key: 'minStationKw', label: 'Mindestleistung', unit: 'kW', value: 100, min: 50, max: 350, estimated: false, hint: '' },

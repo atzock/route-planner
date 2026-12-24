@@ -73,7 +73,8 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
     reserveSoc: input.reserve,
     targetSoc: input.target,
     stopSeconds: settings.stopMinutes * 60,
-    coldFactor: coldChargeFactor(meanTemp)
+    coldFactor: coldChargeFactor(meanTemp),
+    chargeTimeFactor: settings.chargeTimeFactor
   };
   const chargeTo = Math.round(settings.chargeToSoc);
   const result = plan({ ...base, preferOwn: true, chargeToSoc: chargeTo });
@@ -180,6 +181,8 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
     tariff: tariff.name,
     departAt,
     factor: settings.factor,
+    chargeFactor: settings.chargeTimeFactor,
+    coldFactor: coldChargeFactor(meanTemp),
     ...main,
     alternative,
     consumption: (p.kwh[p.kwh.length - 1] / total) * 100,

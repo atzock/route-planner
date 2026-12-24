@@ -18,10 +18,16 @@
         <span class="font-semibold">Einstellungen</span>
         <span class="w-20"></span>
       {:else}
-        <a href="/" class="flex min-h-12 items-center gap-2 pl-2 text-lg font-semibold tracking-tight">
+        <a href="/" class="flex min-h-12 items-center gap-2 pl-2 text-lg font-semibold tracking-tight" aria-label="Ladeplaner, Startseite">
           <span class="grid size-8 place-items-center rounded-xl bg-accent text-white"><Icon name="bolt" class="size-4.5" /></span>
-          Ladeplaner
+          <span class="hidden sm:inline">Ladeplaner</span>
         </a>
+        <nav class="flex gap-1" aria-label="Bereiche">
+          {#each [['/', 'Planen'], ['/fahrten', 'Fahrten']] as [href, label]}
+            {@const on = page.url.pathname === href}
+            <a {href} class="chip flex items-center {on ? 'chip-on' : ''}" aria-current={on ? 'page' : undefined}>{label}</a>
+          {/each}
+        </nav>
         <nav class="flex items-center">
           <a class="icon-btn" href="/einstellungen" aria-label="Einstellungen"><Icon name="settings" /></a>
           <form method="POST" action="/logout"><button class="icon-btn" aria-label="Abmelden"><Icon name="logout" /></button></form>

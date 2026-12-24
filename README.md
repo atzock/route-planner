@@ -40,7 +40,7 @@ Es gibt keine Registrierung. Login: höchstens 10 Versuche je Adresse und 20 je 
 - **Laden:** Ladekurve, begrenzt durch die Leistung der Säule, langsamer bei Kälte.
 - **Eigene Säulen:** Roaming wird nur geplant, wenn es ohne nicht geht. Spart Roaming einen Stopp, erscheint das als Vorschlag.
 - **Unterwegs:** Je Stopp eine Ersatzsäule, „Ab hier neu planen“ mit dem Standort, Ankunftszeiten zur gewählten Abfahrt.
-- **Nachjustieren:** Der tatsächliche Akkustand bei Ankunft passt die Verbrauchskorrektur an (halbe Abweichung).
+- **Fahrten:** Echte Akkustände und Lademinuten je Etappe eintragen; daraus werden Verbrauchs- und Ladezeitkorrektur berechnet.
 - **Gespeicherte Orte** in den Einstellungen; die Seite lässt sich auf den Homescreen legen.
 - **Ladestand:** An jedem Stopp wird bis zu einem festen Wert geladen (Standard 90 %, in den Einstellungen änderbar).
   Die Planung nimmt dann zuerst möglichst wenige Stopps und danach die kürzeste Zeit. Reicht ein niedrigerer Stand
