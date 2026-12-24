@@ -18,8 +18,8 @@
   let vias = $state((initial?.via ?? []).map((text, i) => ({ id: i, text, pos: initial?.viaPos?.[i] ?? '' })));
   let nextVia = untrack(() => vias.length);
   let soc = $state(initial?.soc ?? 80);
-  let reserve = $state(initial?.reserve ?? 15);
-  let target = $state(initial?.target ?? 15);
+  let reserve = $state(untrack(() => initial?.reserve ?? data.reserve));
+  let target = $state(untrack(() => initial?.target ?? data.reserve));
   let busy = $state(false);
   let locating = $state(false);
   let locateMessage = $state('');
@@ -30,7 +30,7 @@
   const startLabel = $derived(here && form?.input?.start === here ? 'Aktueller Standort' : (result?.places[0] ?? ''));
   let mobileLinks = $state(initial?.mobile ?? true);
   const RESERVES = [10, 15, 20, 25];
-  let custom = $state(!RESERVES.includes(initial?.reserve ?? 15));
+  let custom = $state(untrack(() => !RESERVES.includes(reserve)));
   let tariffId = $state(untrack(() => initial?.tariffId ?? data.tariffId));
 
   function setReserve(value: number) {
@@ -195,7 +195,7 @@
   {/if}
 </div>
 
-<footer class="px-4 pt-2 pb-28 text-center text-[11px] leading-relaxed text-muted lg:pb-0 dark:text-muted-night">
+<footer class="px-4 pt-2 text-center text-[11px] leading-relaxed text-muted dark:text-muted-night">
   Ladesäulen: Bundesnetzagentur.de (CC BY 4.0) · Routing: © openrouteservice.org by HeiGIT, Kartendaten ©
   OpenStreetMap-Mitwirkende · Wetter: Open-Meteo.com (CC BY 4.0)
 </footer>

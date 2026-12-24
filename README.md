@@ -22,6 +22,12 @@ laden.atzock.de {
 
 Beim ersten Start wird das Ladesäulenregister geladen (rund 60 MB, etwa eine Minute), danach wöchentlich.
 
+## Impressum und Datenschutz
+
+`/impressum` und `/datenschutz` sind ohne Anmeldung erreichbar. Name, Anschrift und E-Mail kommen aus
+`IMPRINT_*` in der `.env`; danach `docker compose up -d`. Die Texte sind eine Vorlage, keine Rechtsberatung,
+und müssen angepasst werden, wenn sich Datenflüsse oder Hoster ändern.
+
 ## Benutzer
 
 `docker compose exec app node scripts/user.ts add|passwd|delete <name>` oder `list`.

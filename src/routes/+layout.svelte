@@ -5,7 +5,7 @@
   let { children, data } = $props();
   const inSettings = $derived(page.url.pathname === '/einstellungen');
   // Einstellungen bleiben einspaltig, die Planung wird am Tablet und PC breiter.
-  const width = $derived(inSettings ? 'max-w-lg' : 'max-w-lg md:max-w-2xl lg:max-w-5xl');
+  const width = $derived(inSettings ? 'max-w-lg' : 'max-w-lg md:max-w-2xl lg:max-w-6xl');
 </script>
 
 {#if data.user}
@@ -31,4 +31,8 @@
 
 <main class="mx-auto space-y-4 px-4 pt-2 pb-[calc(3rem+env(safe-area-inset-bottom))] md:px-6 {width}">
   {@render children()}
+  <nav class="flex justify-center gap-2 text-[13px] text-muted dark:text-muted-night {page.url.pathname === '/' ? 'pb-28 lg:pb-0' : ''}" aria-label="Rechtliches">
+    <a class="flex min-h-12 items-center px-3 underline underline-offset-4" href="/impressum">Impressum</a>
+    <a class="flex min-h-12 items-center px-3 underline underline-offset-4" href="/datenschutz">Datenschutz</a>
+  </nav>
 </main>

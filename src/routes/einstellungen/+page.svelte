@@ -5,7 +5,7 @@
   let { data, form } = $props();
   const empty = { id: 0, name: '', own_match: '', price_own: 0.5, price_roaming: 0.7, monthly_fee: 0 };
   const rows = $derived([...data.tariffs, empty]);
-  const basic = ['capacityKwh', 'maxSpeedKmh', 'minStationKw', 'corridorKm', 'roamingPenaltyMin', 'factor'];
+  const basic = ['reserveSoc', 'capacityKwh', 'maxSpeedKmh', 'minStationKw', 'corridorKm', 'roamingPenaltyMin', 'factor'];
   const groups = [
     { title: 'Planung', fields: FIELDS.filter((f) => basic.includes(f.key)) },
     { title: 'Verbrauchs- und Lademodell', fields: FIELDS.filter((f) => !basic.includes(f.key)) }

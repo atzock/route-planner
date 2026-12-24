@@ -1,5 +1,6 @@
 /** Fahrzeug- und Planungswerte. estimated = Schätzwert ohne Herstellerangabe. */
 export const FIELDS = [
+  { key: 'reserveSoc', label: 'Standard-Reserve (%)', value: 15, min: 0, max: 50, estimated: false },
   { key: 'capacityKwh', label: 'Nutzbare Batterie (kWh)', value: 58, min: 10, max: 150, estimated: false },
   { key: 'massKg', label: 'Gewicht mit Insassen (kg)', value: 1850, min: 800, max: 3500, estimated: true },
   { key: 'cdA', label: 'Luftwiderstand cW × Stirnfläche (m²)', value: 0.62, min: 0.3, max: 1.5, estimated: true },

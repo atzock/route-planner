@@ -94,6 +94,8 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
       chargeSeconds: stop.chargeSeconds,
       kwh,
       cost: kwh * (s.own ? tariff.price_own : tariff.price_roaming),
+      lat: s.lat,
+      lon: s.lon,
       coord: `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`
     };
   });
@@ -111,7 +113,12 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
   const chargeS = stops.reduce((sum, s) => sum + s.chargeSeconds, 0);
   return {
     places: places.map((x) => x.label),
-    vias: viaKm.map((v, i) => ({ label: places[i + 1].label, km: v.km })),
+    vias: viaKm.map((v, i) => ({ label: places[i + 1].label, km: v.km, lat: places[i + 1].lat, lon: places[i + 1].lon })),
+    // Streckenverlauf für die Karte, ein Punkt je rund 500 m.
+    line: [
+      [route.coordinates[0][1], route.coordinates[0][0]],
+      ...chunks.map((c) => [c.lat, c.lon])
+    ] as [number, number][],
     tariff: tariff.name,
     stops,
     links,

@@ -2,7 +2,9 @@
   import { duration } from '#lib/format.ts';
   import type { planTrip } from '#lib/server/trip.ts';
   import { legParts, timeline, type Leg } from '#lib/timeline.ts';
+  import { splitAddress } from '#lib/town.ts';
   import Icon from '#lib/ui/Icon.svelte';
+  import RouteMap from '#lib/ui/RouteMap.svelte';
 
   type Props = {
     result: Awaited<ReturnType<typeof planTrip>>;
@@ -14,6 +16,16 @@
   let { result, soc, reserve, startLabel, onedit }: Props = $props();
 
   const rows = $derived(timeline(soc, result.arriveSoc, result.km, result.stops, result.vias));
+  const markers = $derived.by(() => {
+    const [startLat, startLon] = result.line[0];
+    const [endLat, endLon] = result.line[result.line.length - 1];
+    return [
+      { lat: startLat, lon: startLon, label: 'A', title: startLabel },
+      ...result.vias.map((v) => ({ lat: v.lat, lon: v.lon, label: '•', title: v.label })),
+      ...result.stops.map((s, i) => ({ lat: s.lat, lon: s.lon, label: String(i + 1), title: splitAddress(s.address).town })),
+      { lat: endLat, lon: endLon, label: 'B', title: result.places[result.places.length - 1] }
+    ];
+  });
   const euro = (n: number) => n.toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
   const num = (n: number, digits = 0) => n.toLocaleString('de-DE', { maximumFractionDigits: digits });
   // Abschnittshöhe grob nach Kilometern.
@@ -29,7 +41,7 @@
   </span>
 {/snippet}
 
-<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:pb-0">
+<div class="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-6 lg:pb-0">
   <section class="lg:col-start-2 lg:row-start-1">
     <button type="button" class="btn-quiet -ml-3" onclick={onedit}><Icon name="back" />Ändern</button>
     {#if !result.stops.length}
@@ -79,9 +91,11 @@
           {:else}
             {@const stop = point.stop}
             {@const low = stop.arriveSoc < reserve}
+            {@const place = splitAddress(stop.address)}
             <article class="card {low ? '!border-danger !bg-danger/10' : ''}">
-              <h2 class="font-semibold">{stop.name}</h2>
-              <p class="text-sm text-muted dark:text-muted-night">{stop.address}</p>
+              <h2 class="text-lg font-semibold">{place.town}</h2>
+              <p class="text-sm text-muted dark:text-muted-night">{place.street}</p>
+              <p class="text-[13px] text-muted dark:text-muted-night">{stop.name}</p>
               {#if low}<p class="mt-2 font-semibold text-danger">⚠ Unter Reserve ({reserve} %)</p>{/if}
               <div class="mt-3 flex items-end justify-between gap-2">
                 <p class="text-xl font-bold">{stop.arriveSoc} % <span class="font-normal text-muted dark:text-muted-night">→</span> {stop.departSoc} %</p>
@@ -99,17 +113,20 @@
     {/each}
   </ol>
 
-  <div class="action-bar lg:static lg:col-start-2 lg:row-start-2 lg:mt-4 lg:border-0 lg:p-0 lg:sticky lg:top-20">
+  <div class="lg:sticky lg:top-16 lg:col-start-2 lg:row-start-2 lg:mt-4 lg:space-y-4">
+  <div class="action-bar lg:static lg:border-0 lg:p-0">
     {#if result.links.length === 1}
-      <a class="btn mx-auto max-w-2xl" href={result.links[0]} target="_blank" rel="noreferrer"><Icon name="map" />In Google Maps öffnen</a>
+      <a class="btn mx-auto max-w-2xl lg:max-w-none" href={result.links[0]} target="_blank" rel="noreferrer"><Icon name="map" />In Google Maps öffnen</a>
     {:else}
       <p class="mb-2 text-center text-sm font-medium">In Google Maps öffnen</p>
-      <div class="mx-auto flex max-w-2xl flex-wrap gap-2">
+      <div class="mx-auto flex max-w-2xl flex-wrap gap-2 lg:max-w-none">
         {#each result.links as link, i}
           <a class="btn min-w-28 flex-1" href={link} target="_blank" rel="noreferrer"><Icon name="map" />Teil {i + 1}</a>
         {/each}
       </div>
     {/if}
+  </div>
+    <RouteMap line={result.line} {markers} />
   </div>
 </div>
 

@@ -3,7 +3,7 @@
   let { form } = $props();
 </script>
 
-<div class="mx-auto flex min-h-[85dvh] max-w-sm flex-col justify-center gap-5">
+<div class="mx-auto flex min-h-[80dvh] max-w-sm flex-col justify-center gap-5">
   <div class="text-center">
     <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-accent text-white"><Icon name="bolt" class="size-8" /></span>
     <h1 class="mt-4 text-3xl font-bold tracking-tight">Ladeplaner</h1>

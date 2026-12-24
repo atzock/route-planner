@@ -48,3 +48,14 @@
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+.map-pin {
+  @apply grid place-items-center rounded-full border-2 border-white bg-accent text-sm font-bold text-white;
+}
+
+@layer components {
+  .legal { @apply space-y-2 p-5 text-[15px] leading-relaxed; }
+  .legal h1 { @apply text-2xl font-bold; }
+  .legal h2 { @apply pt-3 text-base font-semibold; }
+  .legal ul { @apply list-disc pl-5; }
+}
