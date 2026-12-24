@@ -13,6 +13,7 @@
   let vias = $state<string[]>([...(initial?.via ?? [])]);
   let soc = $state(initial?.soc ?? 80);
   let reserve = $state(initial?.reserve ?? 15);
+  let target = $state(initial?.target ?? 15);
   let busy = $state(false);
   let locating = $state(false);
   let locateMessage = $state('');
@@ -110,7 +111,14 @@
         <span class="font-medium">Mindestreserve</span>
         <span class="text-2xl font-semibold tracking-tight tabular-nums">{reserve} %</span>
       </span>
-      <input class="slider" type="range" name="reserve" min="0" max="50" bind:value={reserve} />
+      <input class="slider" type="range" name="reserve" min="0" max="50" bind:value={reserve} oninput={() => (target = Math.max(target, reserve))} />
+    </label>
+    <label class="block">
+      <span class="flex items-baseline justify-between">
+        <span class="font-medium">Akku am Ziel, mindestens</span>
+        <span class="text-2xl font-semibold tracking-tight tabular-nums">{target} %</span>
+      </span>
+      <input class="slider" type="range" name="target" min="0" max="90" bind:value={target} oninput={() => (target = Math.max(target, reserve))} />
     </label>
   </section>
 
