@@ -56,7 +56,7 @@
       <span class="label">Gesperrte Betreiber, einer je Zeile</span>
       <textarea class="input" name="blockedOperators" rows="3" value={data.settings.blockedOperators}></textarea>
     </label>
-    <p class="text-[13px] text-neutral-500">ID.3 Neo laut Hersteller: 58 kWh nutzbar, WLTP 13,9 kWh/100 km, max. 105 kW, 10–80 % in ca. 26 min.</p>
+    <p class="text-[13px] text-muted dark:text-muted-night">ID.3 Neo laut Hersteller: 58 kWh nutzbar, WLTP 13,9 kWh/100 km, max. 105 kW, 10–80 % in ca. 26 min.</p>
   </section>
 
   <button class="btn">Speichern</button>
@@ -70,7 +70,7 @@
     {#each rows as t (t.id)}
       <details class="group">
         <summary class="flex list-none items-center justify-between py-3.5 [&::-webkit-details-marker]:hidden">
-          <span class={t.id ? 'font-medium' : 'font-medium text-emerald-700 dark:text-emerald-400'}>{t.id ? t.name : 'Neuer Tarif'}</span>
+          <span class={t.id ? 'font-medium' : 'font-medium text-accent-strong dark:text-accent'}>{t.id ? t.name : 'Neuer Tarif'}</span>
           <Icon name="chevron" class="size-4 text-neutral-400 transition-transform group-open:rotate-90" />
         </summary>
         <form method="POST" action="?/tariff" class="pb-4">
@@ -88,7 +88,7 @@
   </div>
 </div>
 
-<p class="px-4 text-[13px] text-neutral-500">
+<p class="px-4 text-[13px] text-muted dark:text-muted-night">
   Ladesäulenregister: {data.stations.toLocaleString('de-DE')} Schnellladestandorte{data.imported ? `, importiert am ${data.imported}` : ''}.
 </p>
 </div>

@@ -110,7 +110,7 @@
         onkeydown={key}
       >
         <span class="block truncate text-[15px] font-medium">{item.title}</span>
-        <span class="block truncate text-[13px] text-neutral-500">{item.detail}</span>
+        <span class="block truncate text-[13px] text-muted dark:text-muted-night">{item.detail}</span>
       </li>
     {/each}
   </ul>
