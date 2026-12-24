@@ -11,7 +11,10 @@ async function query(url: string, headers: Record<string, string>) {
 }
 
 /** Adresse oder "Breite,Länge" in einen Ort auflösen. */
-export async function geocode(text: string): Promise<Place> {
+export async function geocode(text: string, pos = ''): Promise<Place> {
+  // Ein gewählter Vorschlag bringt seine Koordinaten mit.
+  const picked = pos.match(coords);
+  if (picked) return { label: text, lat: Number(picked[1]), lon: Number(picked[2]) };
   const m = text.match(coords);
   if (m) return { label: `${m[1]}, ${m[2]}`, lat: Number(m[1]), lon: Number(m[2]) };
   const q = new URLSearchParams({ text, size: '1', 'boundary.country': 'DE' });

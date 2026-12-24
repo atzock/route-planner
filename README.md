@@ -49,6 +49,7 @@ Es gibt keine Registrierung. Login: höchstens 10 Versuche je Adresse und 20 je 
 
 - Ladesäulen: Bundesnetzagentur.de, CC BY 4.0
 - Routing und Höhen: openrouteservice.org (HeiGIT), Kartendaten © OpenStreetMap-Mitwirkende
+- Vorschläge beim Tippen: photon.komoot.io (über den eigenen Server, ab 3 Zeichen)
 - Adresssuche: HeiGIT Pelias (als veraltet markiert), ersatzweise photon.komoot.io
 - Wetter: Open-Meteo.com, CC BY 4.0, nur nicht-kommerzielle Nutzung
 

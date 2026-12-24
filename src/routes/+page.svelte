@@ -4,13 +4,17 @@
   import { duration } from '#lib/format.ts';
   import { locationError } from '#lib/location.ts';
   import Icon from '#lib/ui/Icon.svelte';
+  import PlaceInput from '#lib/ui/PlaceInput.svelte';
 
   let { form, data } = $props();
   const initial = untrack(() => form?.input);
   let start = $state(initial?.start ?? '');
   let here = $state(''); // Koordinaten, wenn der eigene Standort gewählt ist
+  let startPos = $state(initial?.startPos ?? '');
   let ziel = $state(initial?.ziel ?? '');
-  let vias = $state<string[]>([...(initial?.via ?? [])]);
+  let zielPos = $state(initial?.zielPos ?? '');
+  let vias = $state((initial?.via ?? []).map((text, i) => ({ id: i, text, pos: initial?.viaPos?.[i] ?? '' })));
+  let nextVia = untrack(() => vias.length);
   let soc = $state(initial?.soc ?? 80);
   let reserve = $state(initial?.reserve ?? 15);
   let target = $state(initial?.target ?? 15);
@@ -74,25 +78,25 @@
           <button type="button" class="icon-btn" aria-label="Standort entfernen" onclick={() => (here = '')}><Icon name="close" class="size-4" /></button>
         </div>
       {:else}
-        <input class="input" name="start" aria-label="Start" placeholder="Start" bind:value={start} required />
+        <PlaceInput name="start" label="Start" placeholder="Start" bind:value={start} bind:pos={startPos} required />
       {/if}
       <button type="button" class="icon-btn !text-emerald-600 {locating ? 'animate-pulse' : ''}" aria-label="Meinen Standort verwenden" disabled={locating} onclick={locate}>
         <Icon name="locate" />
       </button>
     </div>
 
-    {#each vias as _, i}
+    {#each vias as via, i (via.id)}
       <div class="mt-2 flex items-center gap-2">
         <span class="ml-1 size-3 shrink-0 rounded-full bg-neutral-300 dark:bg-neutral-600"></span>
-        <input class="input" name="via" aria-label="Zwischenziel {i + 1}" placeholder="Zwischenziel {i + 1}" bind:value={vias[i]} />
+        <PlaceInput name="via" label="Zwischenziel {i + 1}" placeholder="Zwischenziel {i + 1}" bind:value={via.text} bind:pos={via.pos} />
         <button type="button" class="icon-btn" aria-label="Zwischenziel entfernen" onclick={() => vias.splice(i, 1)}><Icon name="close" class="size-4" /></button>
       </div>
     {/each}
 
     <div class="mt-2 flex items-center gap-2">
       <span class="ml-1 size-3 shrink-0 rounded-[3px] bg-emerald-600"></span>
-      <input class="input" name="ziel" aria-label="Ziel" placeholder="Wohin?" bind:value={ziel} required />
-      <button type="button" class="icon-btn" aria-label="Zwischenziel hinzufügen" disabled={vias.length >= 5} onclick={() => vias.push('')}><Icon name="plus" /></button>
+      <PlaceInput name="ziel" label="Ziel" placeholder="Wohin?" bind:value={ziel} bind:pos={zielPos} required />
+      <button type="button" class="icon-btn" aria-label="Zwischenziel hinzufügen" disabled={vias.length >= 5} onclick={() => vias.push({ id: nextVia++, text: '', pos: '' })}><Icon name="plus" /></button>
     </div>
   </section>
 
@@ -186,7 +190,18 @@
         <p class="font-medium">{here && form?.input?.start === here ? 'Aktueller Standort' : result.places[0]}</p>
         <p class="text-sm text-neutral-500">Start mit {form?.input?.soc} %</p>
       </li>
+      {#snippet waypoints(from: number, to: number)}
+        {#each result.vias.filter((v) => v.km > from && v.km <= to) as via}
+          <li class="relative pb-5 pl-9">
+            <span class="absolute top-1 left-1.5 size-3 rounded-full bg-neutral-300 dark:bg-neutral-600"></span>
+            <span class="absolute top-5 bottom-0 left-[11px] w-0.5 bg-neutral-200 dark:bg-neutral-700"></span>
+            <p class="font-medium">{via.label}</p>
+            <p class="text-sm text-neutral-500">Zwischenziel · km {num(via.km)}</p>
+          </li>
+        {/each}
+      {/snippet}
       {#each result.stops as stop, i}
+        {@render waypoints(result.stops[i - 1]?.km ?? -1, stop.km)}
         <li class="relative pb-6 pl-9">
           <span class="absolute top-0.5 left-0 grid size-6 place-items-center rounded-full bg-emerald-600 text-xs font-bold text-white">{i + 1}</span>
           <span class="absolute top-7 bottom-0 left-[11px] w-0.5 bg-neutral-200 dark:bg-neutral-700"></span>
@@ -212,6 +227,7 @@
           <p class="text-right text-sm text-neutral-500 tabular-nums">{num(stop.kwh, 1)} kWh · {euro(stop.cost)}</p>
         </li>
       {/each}
+      {@render waypoints(result.stops.at(-1)?.km ?? -1, Infinity)}
       <li class="relative pl-9">
         <span class="absolute top-1 left-1.5 size-3 rounded-[3px] bg-emerald-600"></span>
         <p class="font-medium">{result.places.at(-1)}</p>

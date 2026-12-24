@@ -21,10 +21,16 @@ export const actions = {
     const all = tariffs();
     const tariff = all.find((t) => t.id === Number(data.get('tariff'))) ?? all.find((t) => t.id === settings.tariffId) ?? all[0];
     const reserve = clamp(data.get('reserve'), 0, 80, 15);
+    // Zwischenziele und ihre Koordinaten gemeinsam filtern, damit sie zusammenpassen.
+    const viaPos = data.getAll('via_pos').map(text);
+    const vias = data.getAll('via').map((v, i) => ({ text: text(v), pos: viaPos[i] ?? '' })).filter((v) => v.text).slice(0, 5);
     const input: TripInput & { tariffId: number } = {
       start: text(data.get('start')),
       ziel: text(data.get('ziel')),
-      via: data.getAll('via').map(text).filter(Boolean).slice(0, 5),
+      via: vias.map((v) => v.text),
+      viaPos: vias.map((v) => v.pos),
+      startPos: text(data.get('start_pos')),
+      zielPos: text(data.get('ziel_pos')),
       soc: clamp(data.get('soc'), 0, 100, 80),
       reserve,
       target: Math.max(reserve, clamp(data.get('target'), 0, 90, reserve)),
