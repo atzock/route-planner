@@ -1,0 +1,119 @@
+import { coldChargeFactor, parseCurve } from '#lib/charging.ts';
+import { profile, toChunks } from '#lib/energy.ts';
+import { mapsLinks } from '#lib/maps.ts';
+import { plan } from '#lib/planner.ts';
+import { DEFAULT_CURVE, type Settings } from '#lib/settings.ts';
+import { alongRoute, type Station } from '#lib/stations.ts';
+import { db } from './db.ts';
+import { geocode, UserError, type Place } from './geocode.ts';
+import { fetchRoute } from './ors.ts';
+import type { Tariff } from './settings.ts';
+import { temperatures } from './weather.ts';
+
+export type TripInput = {
+  start: string;
+  ziel: string;
+  via: string[];
+  soc: number;
+  reserve: number;
+  temp: number | null;
+  mobile: boolean;
+};
+
+export async function planTrip(input: TripInput, settings: Settings, tariff: Tariff) {
+  if (input.soc < input.reserve) throw new UserError('Der Akkustand beim Start liegt unter der Mindestreserve.');
+  const stations = db()
+    .prepare('SELECT * FROM stations WHERE kw >= ?')
+    .all(settings.minStationKw) as unknown as Station[];
+  if (!stations.length) throw new UserError('Noch keine Ladesäulen geladen. Der Import läuft eventuell noch.');
+
+  const places: Place[] = [];
+  for (const text of [input.start, ...input.via, input.ziel]) places.push(await geocode(text));
+  const route = await fetchRoute(places);
+  const chunks = toChunks(route.coordinates, route.steps);
+  if (!chunks.length) throw new UserError('Start und Ziel liegen praktisch am selben Ort.');
+
+  // Temperatur alle rund 100 km abfragen, sofern nicht vorgegeben.
+  const rough = profile(chunks, () => 10, settings);
+  const total = rough.km[rough.km.length - 1];
+  const count = Math.min(10, Math.ceil(total / 100) + 1);
+  const samples = Array.from({ length: count }, (_, i) => {
+    const km = (total * i) / Math.max(count - 1, 1);
+    const at = Math.max(0, rough.km.findIndex((k) => k >= km) - 1);
+    return { lat: chunks[at].lat, lon: chunks[at].lon, afterS: rough.seconds[at], km };
+  });
+  const fetched = input.temp === null ? await temperatures(samples) : null;
+  const temps = samples.map((_, i) => input.temp ?? fetched?.[i] ?? 5);
+  const tempAt = (km: number) => temps[Math.round((km / total) * (count - 1))] ?? temps[0];
+  const p = profile(chunks, tempAt, settings);
+  const meanTemp = temps.reduce((a, b) => a + b, 0) / temps.length;
+
+  const near = alongRoute(stations, chunks, p.km, {
+    corridorKm: settings.corridorKm,
+    ownMatch: tariff.own_match,
+    blocked: settings.blockedOperators
+  });
+  const result = plan({
+    profile: p,
+    stations: near,
+    curve: parseCurve(settings.curve) ?? parseCurve(DEFAULT_CURVE)!,
+    capacityKwh: settings.capacityKwh,
+    startSoc: input.soc,
+    reserveSoc: input.reserve,
+    stopSeconds: settings.stopMinutes * 60,
+    roamingPenaltySeconds: settings.roamingPenaltyMin * 60,
+    coldFactor: coldChargeFactor(meanTemp)
+  });
+  if (!result.ok)
+    throw new UserError(
+      `Keine gültige Route mit ${input.reserve} % Reserve möglich. Erreichbar sind höchstens rund ${Math.round(result.reachedKm)} von ${Math.round(total)} km. ` +
+        'Mit mehr Start-Akku, weniger Reserve, geringerer Mindestleistung oder größerem Abstand zur Route erneut versuchen.'
+    );
+
+  const stops = result.stops.map((stop) => {
+    const s = near[stop.station];
+    const kwh = (((stop.departSoc - stop.arriveSoc) / 100) * settings.capacityKwh) / settings.chargeEff;
+    return {
+      name: s.name,
+      operator: s.operator,
+      address: s.address,
+      kw: s.kw,
+      points: s.points,
+      own: s.own,
+      km: p.km[s.at],
+      arriveSoc: stop.arriveSoc,
+      departSoc: stop.departSoc,
+      chargeSeconds: stop.chargeSeconds,
+      kwh,
+      cost: kwh * (s.own ? tariff.price_own : tariff.price_roaming),
+      coord: `${s.lat.toFixed(6)},${s.lon.toFixed(6)}`
+    };
+  });
+
+  // Zwischenziele und Ladestopps in Fahrtreihenfolge für Google Maps.
+  const coord = (i: number) => `${places[i].lat.toFixed(6)},${places[i].lon.toFixed(6)}`;
+  const viaKm = input.via.map((_, i) => {
+    const index = route.wayPoints[i + 1];
+    const lengthM = route.steps.reduce((sum, s) => sum + (s.way_points[1] <= index ? s.distance : 0), 0);
+    return { km: lengthM / 1000, coord: coord(i + 1) };
+  });
+  const middle = [...viaKm, ...stops].sort((a, b) => a.km - b.km).map((x) => x.coord);
+  const links = mapsLinks([coord(0), ...middle, coord(places.length - 1)], input.mobile ? 3 : 9);
+
+  const chargeS = stops.reduce((sum, s) => sum + s.chargeSeconds, 0);
+  return {
+    places: places.map((x) => x.label),
+    tariff: tariff.name,
+    stops,
+    links,
+    km: total + result.detourKm,
+    driveS: result.driveSeconds,
+    chargeS,
+    totalS: result.driveSeconds + chargeS + stops.length * settings.stopMinutes * 60,
+    cost: stops.reduce((sum, s) => sum + s.cost, 0),
+    arriveSoc: result.arriveSoc,
+    consumption: (p.kwh[p.kwh.length - 1] / total) * 100,
+    temp: meanTemp,
+    tempSource: input.temp !== null ? 'vorgegeben' : fetched ? 'Vorhersage' : 'Annahme, Wetterdienst nicht erreichbar'
+  };
+}
