@@ -8,6 +8,7 @@
     <a href="/" class="text-xl font-bold">⚡ Ladeplaner</a>
     {#if data.user}
       <nav class="flex items-center gap-2">
+        <a class="btn-light" href="/einstellungen">Einstellungen</a>
         <form method="POST" action="/logout"><button class="btn-light">Abmelden</button></form>
       </nav>
     {/if}

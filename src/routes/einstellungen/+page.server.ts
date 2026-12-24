@@ -1,0 +1,65 @@
+import { fail } from '@sveltejs/kit';
+import { parseCurve } from '#lib/charging.ts';
+import { DEFAULTS, FIELDS } from '#lib/settings.ts';
+import { db } from '#lib/server/db.ts';
+import { getSettings, saveSettings, tariffs } from '#lib/server/settings.ts';
+
+export const load = ({ locals }) => {
+  const imported = db().prepare("SELECT value FROM meta WHERE key = 'stations_imported'").get();
+  return {
+    settings: getSettings(locals.user!.id),
+    tariffs: tariffs(),
+    stations: Number(db().prepare('SELECT COUNT(*) AS n FROM stations').get()!.n),
+    imported: imported ? new Date(Number(imported.value)).toLocaleDateString('de-DE') : null
+  };
+};
+
+const number = (v: FormDataEntryValue | null) => Number(String(v ?? '').replace(',', '.') || NaN);
+
+export const actions = {
+  vehicle: async ({ request, locals }) => {
+    const data = await request.formData();
+    const settings = getSettings(locals.user!.id);
+    for (const field of FIELDS) {
+      const value = number(data.get(field.key));
+      if (!(value >= field.min && value <= field.max))
+        return fail(400, { error: `${field.label}: Wert zwischen ${field.min} und ${field.max} nötig.` });
+      settings[field.key] = value;
+    }
+    const curve = String(data.get('curve') ?? '').trim();
+    if (!parseCurve(curve)) return fail(400, { error: 'Ladekurve: aufsteigende Paare wie „0:60, 50:95, 100:15“.' });
+    settings.curve = curve;
+    settings.blockedOperators = String(data.get('blockedOperators') ?? '').slice(0, 2000);
+    settings.tariffId = number(data.get('tariffId')) || settings.tariffId;
+    saveSettings(locals.user!.id, settings);
+    return { saved: true };
+  },
+
+  reset: ({ locals }) => {
+    saveSettings(locals.user!.id, { ...DEFAULTS });
+    return { saved: true };
+  },
+
+  tariff: async ({ request }) => {
+    const data = await request.formData();
+    const id = number(data.get('id'));
+    if (data.get('delete')) {
+      db().prepare('DELETE FROM tariffs WHERE id = ?').run(id);
+      return { saved: true };
+    }
+    const name = String(data.get('name') ?? '').trim().slice(0, 100);
+    const ownMatch = String(data.get('own_match') ?? '').trim().slice(0, 100);
+    const prices = ['price_own', 'price_roaming', 'monthly_fee'].map((k) => number(data.get(k)));
+    if (!name || !ownMatch || !prices.every((p) => p >= 0 && p < 1000))
+      return fail(400, { error: 'Bitte Name, Betreibername und gültige Preise angeben.' });
+    if (id)
+      db()
+        .prepare('UPDATE tariffs SET name = ?, own_match = ?, price_own = ?, price_roaming = ?, monthly_fee = ? WHERE id = ?')
+        .run(name, ownMatch, ...prices, id);
+    else
+      db()
+        .prepare('INSERT INTO tariffs (name, own_match, price_own, price_roaming, monthly_fee) VALUES (?, ?, ?, ?, ?)')
+        .run(name, ownMatch, ...prices);
+    return { saved: true };
+  }
+};
