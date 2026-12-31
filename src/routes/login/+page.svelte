@@ -7,7 +7,7 @@
   <div class="text-center">
     <span class="mx-auto grid size-16 place-items-center rounded-2xl bg-accent text-white"><Icon name="bolt" class="size-8" /></span>
     <h1 class="mt-4 text-3xl font-bold tracking-tight">Ladeplaner</h1>
-    <p class="mt-1 text-muted dark:text-muted-night">Ladestopps für deinen ID.3</p>
+    <p class="mt-1 text-muted dark:text-muted-night">Ladestopps für dein E-Auto</p>
   </div>
   {#if form?.error}<p class="error" role="alert">{form.error}</p>{/if}
   <form method="POST" class="space-y-3">

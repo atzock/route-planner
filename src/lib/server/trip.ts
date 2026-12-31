@@ -3,7 +3,7 @@ import { coldChargeFactor, parseCurve } from '#lib/charging.ts';
 import { profile, toChunks } from '#lib/energy.ts';
 import { mapsLinks } from '#lib/maps.ts';
 import { plan } from '#lib/planner.ts';
-import { DEFAULT_CURVE, type Settings } from '#lib/settings.ts';
+import { DEFAULT_CURVE, findCar, type Settings } from '#lib/settings.ts';
 import { alongRoute, type Station } from '#lib/stations.ts';
 import { db } from './db.ts';
 import { geocode, UserError, type Place } from './geocode.ts';
@@ -179,6 +179,8 @@ export async function planTrip(input: TripInput, settings: Settings, tariff: Tar
       ...chunks.map((c) => [c.lat, c.lon])
     ] as [number, number][],
     tariff: tariff.name,
+    carId: settings.carId,
+    car: findCar(settings.carId)!.name,
     departAt,
     factor: settings.factor,
     chargeFactor: settings.chargeTimeFactor,

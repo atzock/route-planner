@@ -1,13 +1,17 @@
 import { fail } from '@sveltejs/kit';
 import { parseCurve } from '#lib/charging.ts';
-import { DEFAULTS, FIELDS } from '#lib/settings.ts';
+import { CARS, FIELDS, findCar, resolveSettings } from '#lib/settings.ts';
 import { db } from '#lib/server/db.ts';
 import { getSettings, savedPlaces, saveSettings, tariffs } from '#lib/server/settings.ts';
 
-export const load = ({ locals }) => {
+// Das bearbeitete Auto steht als ?auto= in der Adresse, sonst gilt das zuletzt gewählte.
+export const load = ({ locals, url }) => {
+  const settings = getSettings(locals.user!.id, url.searchParams.get('auto'));
   const imported = db().prepare("SELECT value FROM meta WHERE key = 'stations_imported'").get();
   return {
-    settings: getSettings(locals.user!.id),
+    settings,
+    car: findCar(settings.carId)!,
+    cars: CARS.map(({ id, name }) => ({ id, name })),
     tariffs: tariffs(),
     places: savedPlaces(locals.user!.id),
     stations: Number(db().prepare('SELECT COUNT(*) AS n FROM stations').get()!.n),
@@ -18,9 +22,9 @@ export const load = ({ locals }) => {
 const number = (v: FormDataEntryValue | null) => Number(String(v ?? '').replace(',', '.') || NaN);
 
 export const actions = {
-  vehicle: async ({ request, locals }) => {
+  vehicle: async ({ request, locals, url }) => {
     const data = await request.formData();
-    const settings = getSettings(locals.user!.id);
+    const settings = getSettings(locals.user!.id, url.searchParams.get('auto'));
     for (const field of FIELDS) {
       const value = number(data.get(field.key));
       if (!(value >= field.min && value <= field.max))
@@ -36,8 +40,10 @@ export const actions = {
     return { saved: true };
   },
 
-  reset: ({ locals }) => {
-    saveSettings(locals.user!.id, { ...DEFAULTS });
+  // Gemeinsame Werte und dieses Auto. Die Werte der anderen Autos bleiben.
+  reset: ({ locals, url }) => {
+    const { carId } = getSettings(locals.user!.id, url.searchParams.get('auto'));
+    saveSettings(locals.user!.id, resolveSettings({}, carId));
     return { saved: true };
   },
 

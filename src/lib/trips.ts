@@ -10,7 +10,7 @@ export type Leg = {
 };
 
 /** Womit geplant wurde; nötig, um die Messung später richtig einzuordnen. */
-export type TripPlan = { factor: number; chargeFactor: number; coldFactor: number; legs: Leg[] };
+export type TripPlan = { /** fehlt bei Fahrten aus der Zeit mit nur einem Auto */ carId?: string; factor: number; chargeFactor: number; coldFactor: number; legs: Leg[] };
 
 export function tripLegs(
   soc: number,
