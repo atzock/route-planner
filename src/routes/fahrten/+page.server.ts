@@ -1,9 +1,13 @@
+import { CARS } from '#lib/settings.ts';
 import { getSettings } from '#lib/server/settings.ts';
 import { changeTrip, listTrips } from '#lib/server/trips.ts';
 
 export const load = ({ locals }) => {
-  const settings = getSettings(locals.user!.id);
-  return { trips: listTrips(locals.user!.id), factor: settings.factor, chargeFactor: settings.chargeTimeFactor };
+  const cars = CARS.map(({ id, name }) => {
+    const { factor, chargeTimeFactor } = getSettings(locals.user!.id, id);
+    return { id, name, factor, chargeFactor: chargeTimeFactor };
+  });
+  return { trips: listTrips(locals.user!.id), cars };
 };
 
 const value = (v: FormDataEntryValue | undefined, max: number) => {

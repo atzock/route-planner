@@ -26,7 +26,7 @@
       await update({ reset: false });
       saving = false;
       // Nach dem Zurücksetzen alle Felder frisch aus den gespeicherten Werten aufbauen.
-      if (action.search === '?/reset') location.reload();
+      if (action.search.startsWith('?/reset')) location.reload();
     };
   };
   const savePlace: SubmitFunction = () => {
@@ -71,7 +71,8 @@
 {/snippet}
 
 <div class="space-y-4 pb-32 xl:grid xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start xl:gap-6 xl:space-y-0 xl:pb-0">
-  <form method="POST" action="?/vehicle" class="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0" use:enhance={save}>
+  {#key data.car.id}
+  <form method="POST" action="?/vehicle&auto={data.car.id}" class="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0" use:enhance={save}>
     <div class="space-y-4">
       <div>
         <h2 class="group-title">Standardwerte</h2>
@@ -85,12 +86,18 @@
           {#each pick('reserveSoc', 'chargeToSoc') as f}{@render number(f.key, f.label, data.settings[f.key], f.unit, f.hint)}{/each}
         </div>
       </div>
-      {@render card('Fahrzeug', vehicle)}
+      <nav class="grid auto-cols-fr grid-flow-col gap-2" aria-label="Auto auswählen">
+        {#each data.cars as car (car.id)}
+          {@const on = car.id === data.car.id}
+          <a class="chip {on ? 'chip-on' : ''}" href="?auto={car.id}" aria-current={on ? 'true' : undefined} data-sveltekit-noscroll data-sveltekit-replacestate>{car.name}</a>
+        {/each}
+      </nav>
+      {@render card(`Fahrzeug · ${data.car.name}`, vehicle)}
       <p class="px-1 text-[13px] text-muted dark:text-muted-night">
         Beide Korrekturen berechnet die App aus deinen Einträgen unter <a class="underline" href="/fahrten">Fahrten</a> und überschreibt sie dann.
       </p>
       <p class="px-1 text-[13px] text-muted dark:text-muted-night">
-        ID.3 Neo laut Hersteller: 58 kWh nutzbar, WLTP 13,9 kWh/100 km, max. 105 kW, 10–80 % in ca. 26 min.
+        {data.car.info}
       </p>
     </div>
 
@@ -107,7 +114,7 @@
         <button type="button" class="flex min-h-14 w-full items-center justify-between text-left" aria-expanded={expertOpen} onclick={() => (expertOpen = !expertOpen)}>
           <span>
             <span class="block font-medium">Verbrauch und Ladekurve</span>
-            <span class="block text-[13px] text-muted dark:text-muted-night">Für Fortgeschrittene, alles Schätzwerte</span>
+            <span class="block text-[13px] text-muted dark:text-muted-night">{data.car.name}, für Fortgeschrittene, alles Schätzwerte</span>
           </span>
           <Icon name="chevron" class="size-4 text-muted transition-transform {expertOpen ? 'rotate-90' : ''}" />
         </button>
@@ -130,9 +137,9 @@
         <div class="flex items-center gap-2 lg:justify-end">
           <button
             class="btn-quiet shrink-0"
-            formaction="?/reset"
+            formaction="?/reset&auto={data.car.id}"
             formnovalidate
-            onclick={(e) => confirm('Alle Werte auf den Standard zurücksetzen?') || e.preventDefault()}
+            onclick={(e) => confirm(`Standardwerte, Ladestopps und ${data.car.name} zurücksetzen?`) || e.preventDefault()}
           >
             Zurücksetzen
           </button>
@@ -141,6 +148,7 @@
       </div>
     </div>
   </form>
+  {/key}
 
   <div>
     <h2 class="group-title">Gespeicherte Orte</h2>

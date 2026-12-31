@@ -35,6 +35,8 @@
   let custom = $state(untrack(() => !RESERVES.includes(reserve)));
   let tariffId = $state(untrack(() => initial?.tariffId ?? data.tariffId));
 
+  let carId = $state(untrack(() => initial?.carId ?? data.carId));
+
   let departText = $state('');
   const departValue = $derived(departText ? new Date(departText).getTime() : '');
   let field = $state<'start' | 'ziel'>('ziel');
@@ -204,6 +206,17 @@
 
   <div class="space-y-4">
   {#if form?.error && !busy}<p bind:this={output} class="error" role="alert">{form.error}</p>{/if}
+
+  <fieldset>
+    <legend class="group-title">Auto</legend>
+    <div class="grid auto-cols-fr grid-flow-col gap-2">
+      {#each data.cars as car}
+        <label class="chip cursor-pointer has-focus-visible:ring-2 has-focus-visible:ring-accent {carId === car.id ? 'chip-on' : ''}">
+          <input class="sr-only" type="radio" name="car" value={car.id} bind:group={carId} />{car.name}
+        </label>
+      {/each}
+    </div>
+  </fieldset>
 
   <fieldset>
     <legend class="group-title">Ladevertrag{prefix ? ` · ${prefix}` : ''}</legend>

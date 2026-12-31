@@ -1,17 +1,29 @@
-import { DEFAULTS, type Settings } from '#lib/settings.ts';
+import { mergeSettings, resolveSettings, type Settings, type StoredSettings } from '#lib/settings.ts';
 import { db } from './db.ts';
 
 export type Tariff = { id: number; name: string; own_match: string; price_own: number; price_roaming: number; monthly_fee: number };
 
-export function getSettings(userId: number): Settings {
+function read(userId: number): StoredSettings {
   const row = db().prepare('SELECT json FROM user_settings WHERE user_id = ?').get(userId);
-  return { ...DEFAULTS, ...(row ? JSON.parse(String(row.json)) : {}) };
+  return row ? JSON.parse(String(row.json)) : {};
 }
 
-export function saveSettings(userId: number, settings: Settings) {
+function write(userId: number, stored: StoredSettings) {
   db()
     .prepare('INSERT INTO user_settings (user_id, json) VALUES (?, ?) ON CONFLICT(user_id) DO UPDATE SET json = excluded.json')
-    .run(userId, JSON.stringify(settings));
+    .run(userId, JSON.stringify(stored));
+}
+
+/** Einstellungen für ein bestimmtes Auto, ohne Angabe für das zuletzt gewählte. */
+export const getSettings = (userId: number, carId?: unknown): Settings => resolveSettings(read(userId), carId);
+
+/** Speichert die Werte für settings.carId, ohne die Auswahl des Autos zu ändern. */
+export const saveSettings = (userId: number, settings: Settings) => write(userId, mergeSettings(read(userId), settings));
+
+/** Merkt sich das Auto für die nächste Planung. */
+export function selectCar(userId: number, carId: string) {
+  const stored = read(userId);
+  if (resolveSettings(stored).carId !== carId) write(userId, { ...mergeSettings(stored, resolveSettings(stored)), carId });
 }
 
 export const tariffs = () =>

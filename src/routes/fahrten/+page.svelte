@@ -10,18 +10,23 @@
 
 <div class="mx-auto max-w-2xl space-y-4 lg:max-w-6xl lg:pt-4">
   <div class="space-y-4 lg:grid lg:grid-cols-2 lg:items-center lg:gap-6 lg:space-y-0">
-  <section class="card grid grid-cols-2 gap-2 text-center">
-    <div>
-      <p class="text-lg font-bold">{num(data.factor)} ×</p>
-      <p class="text-[13px] text-muted dark:text-muted-night">Verbrauchskorrektur</p>
-    </div>
-    <div>
-      <p class="text-lg font-bold">{num(data.chargeFactor)} ×</p>
-      <p class="text-[13px] text-muted dark:text-muted-night">Ladezeitkorrektur</p>
-    </div>
+  <section class="card divide-y divide-line !py-1 dark:divide-line-night">
+    {#each data.cars as car (car.id)}
+      <div class="grid grid-cols-3 items-center gap-2 py-3 text-center">
+        <h2 class="text-left font-semibold">{car.name}</h2>
+        <div>
+          <p class="text-lg font-bold">{num(car.factor)} ×</p>
+          <p class="text-[13px] text-muted dark:text-muted-night">Verbrauch</p>
+        </div>
+        <div>
+          <p class="text-lg font-bold">{num(car.chargeFactor)} ×</p>
+          <p class="text-[13px] text-muted dark:text-muted-night">Ladezeit</p>
+        </div>
+      </div>
+    {/each}
   </section>
   <p class="px-1 text-[13px] text-muted dark:text-muted-night">
-    Trag ein, was das Auto wirklich angezeigt hat. Je mehr Etappen, desto genauer plant die App. Fahrten landen hier,
+    Trag ein, was das Auto wirklich angezeigt hat. Je mehr Etappen, desto genauer plant die App, für jedes Auto getrennt. Fahrten landen hier,
     wenn du sie in Google Maps öffnest oder im Ergebnis „Zu Fahrten hinzufügen“ antippst.
   </p>
   </div>
@@ -36,7 +41,7 @@
       <summary class="flex min-h-16 list-none items-center justify-between gap-3 py-2 [&::-webkit-details-marker]:hidden">
         <span class="min-w-0">
           <span class="block truncate font-medium">{trip.title}</span>
-          <span class="block text-[13px] text-muted dark:text-muted-night">{date(trip.time)} · {done} von {trip.legs.length} Etappen eingetragen</span>
+          <span class="block text-[13px] text-muted dark:text-muted-night">{data.cars.find((c) => c.id === trip.carId)?.name} · {date(trip.time)} · {done} von {trip.legs.length} Etappen eingetragen</span>
         </span>
         <Icon name="chevron" class="size-4 shrink-0 text-muted transition-transform group-open:rotate-90" />
       </summary>

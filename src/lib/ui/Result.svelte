@@ -39,6 +39,7 @@
         body: JSON.stringify({
           id: result.departAt + (useSuggestion ? 1 : 0),
           title: `${short(startLabel)} → ${short(result.places[result.places.length - 1])}`,
+          carId: result.carId,
           factor: result.factor,
           chargeFactor: result.chargeFactor,
           coldFactor: result.coldFactor,
@@ -100,7 +101,7 @@
       {/each}
     </dl>
     <p class="mt-2 px-1 text-[13px] text-muted dark:text-muted-night">
-      {num(result.km)} km · {duration(result.driveS)} Fahren · {result.stops.length}
+      {result.car} · {num(result.km)} km · {duration(result.driveS)} Fahren · {result.stops.length}
       {result.stops.length === 1 ? 'Stopp' : 'Stopps'} · Tarif {result.tariff}{result.stops.length ? ` · Laden bis ${result.chargeTo} %` : ''}
     </p>
     {#if planned.alternative}

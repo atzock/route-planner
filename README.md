@@ -1,6 +1,6 @@
 # Ladeplaner
 
-Plant Schnellladestopps für den VW ID.3 Neo Life (58 kWh) und gibt die Route als Google-Maps-Link aus.
+Plant Schnellladestopps für den VW ID.3 Neo Life (58 kWh) und den VW e-up! (32,3 kWh) und gibt die Route als Google-Maps-Link aus.
 Deutsche Oberfläche fürs Handy. SvelteKit, TypeScript, Tailwind, SQLite.
 
 ## Start mit Docker
@@ -32,6 +32,15 @@ und müssen angepasst werden, wenn sich Datenflüsse oder Hoster ändern.
 
 `docker compose exec app node scripts/user.ts add|passwd|delete <name>` oder `list`.
 Es gibt keine Registrierung. Login: höchstens 10 Versuche je Adresse und 20 je Name in 15 Minuten.
+
+## Autos
+
+Das Auto wählst du auf der Planungsseite; die letzte Wahl bleibt. Akku, Verbrauch, Ladekurve, Mindestleistung der Säule
+und die gelernten Korrekturen gelten je Auto, Reserve, Tarif und Ladestand für alle.
+Weitere Autos kommen als Eintrag in `CARS` in `src/lib/settings.ts` dazu.
+
+Beim e-up! stammen die Eckwerte von ev-database.org (Akku, Verbrauch, Ladezeit) und aus dem Fastned-Test (Ladekurve).
+Fahrwiderstände und Kurvenpunkte sind daran angenähert.
 
 ## So wird gerechnet
 
